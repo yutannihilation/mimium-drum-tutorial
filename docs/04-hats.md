@@ -163,7 +163,10 @@ fn dsp(){
 }
 ```
 
-Two things about the mix. Kick and snare go equally to both speakers, which places them in the centre, while the clap and hats are a little louder on one side each. And the final `tanh` is a safety net: when several drums land on the same step their sum can pass 1, and `tanh` rounds that off instead of letting it clip harshly.
+Two things about the mix carry through every kit that follows:
+
+- **Stereo placement.** Sending a sound at equal level to left and right puts it in the centre of the stereo image. Kick and snare stay centred so the low end and backbeat anchor the mix, while tipping the balance slightly puts the clap a little to the left (`0.7` vs `0.5`) and the hats a little to the right (`0.2` vs `0.35`), giving the higher sounds room around each other.
+- **Headroom and clipping.** Audio hardware expects samples between -1 and 1; anything past that gets sliced flat (**hard clipping**), which adds harsh, jagged distortion. Because mixing is just addition, voices that each stay safely below 1 can add up past it when they land on the same step (for example on step 12 here, where the snare, clap and hat all hit together). Passing the sum through `tanh` compresses loud peaks smoothly towards ±1 instead of cutting them off flat, acting as a simple soft limiter.
 
 ## What you learned
 

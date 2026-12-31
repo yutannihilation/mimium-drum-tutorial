@@ -76,7 +76,23 @@ pub fn kick(x, tune, sweep, time, click){
 
 Two lines are new.
 
-**The beater** is a burst of noise lasting a few milliseconds. `white!()` is a macro (marked by `!`) from mimium's `noise` library that produces a random value between -1 and 1 on every sample: white noise, a hiss containing all frequencies equally. `hp1` is a gentle one-pole high-pass filter from the toolkit that rolls off the frequencies below 1500 Hz, leaving mostly the bright hiss. Its envelope has a `time` of 4 ms, so it is gone before you can hear it as hiss, leaving a short tick that marks the moment of impact.
+**The beater** is a burst of noise lasting a few milliseconds. `white!()` is a macro (marked by `!`) from mimium's `noise` library that produces a random value between -1 and 1 on every sample: white noise, a hiss containing all frequencies equally. `hp1` is a gentle one-pole high-pass filter from `examples/drumlib.mmm` that rolls off the frequencies below 1500 Hz, leaving mostly the bright hiss. Its envelope has a `time` of 4 ms, so it is gone before you can hear it as hiss, leaving a short tick that marks the moment of impact.
+
+Both one-pole filters in `examples/drumlib.mmm` take only a few lines:
+
+```rust
+// One-pole low-pass and high-pass (6 dB per octave): cheap tone controls.
+pub fn lp1(x, cutoff){
+    let a = exp(-2 * PI() * cutoff / samplerate)
+    x * (1 - a) + self * a
+}
+
+pub fn hp1(x, cutoff){
+    x - lp1(x, cutoff)
+}
+```
+
+`lp1` blends a fraction of the new input `x` with its own previous output `self`. When `cutoff` is low, `a` is close to 1, so the output changes slowly: rapid swings (high frequencies) average out while slow movement (low frequencies) passes through. `hp1` then subtracts that low-passed signal from the original, leaving only the high frequencies behind. Because `lp1` smooths out sudden changes, later chapters reuse it not only as a tone control, but also to round off sharp envelopes and track loudness.
 
 **Overdrive** bends the waveform:
 
@@ -112,6 +128,17 @@ Summing `body` and `beater` before the overdrive makes the soft clipper limit bo
 | `sweep` | 180 Hz | 60 for soft, 400 for hard |
 | `time` | 0.2 s | 0.08 for a short punch, 0.6 for a long boom |
 | `click` | 0.5 | 0 for a pillowy kick, 1 for a clicky one |
+
+**Why all three stages run at once.** If you open `examples/04_kick.mmm`, you will notice how `dsp` switches between the three bars:
+
+```rust
+    let a = kick_thump(x)
+    let b = kick_sweep(x)
+    let c = kick(x, 50, 180, 0.2, 0.5)
+    let pick = if (bar == 0) a else if (bar == 1) b else c
+```
+
+All three voices run on every sample, and `if` only chooses which output you hear. That pattern is worth keeping whenever you write mimium code with state (`self`, `mem` or `delay`). If a stateful voice sat inside an `if` branch that was not taken, its internal timers, phases and filter memory would freeze while the other branches ran, then wake up with stale state when you switched back. Think of a mimium program like a wired synth patch: let every voice and effect keep running, and use `if` as a switch at the output.
 
 ## The pattern at the end of the bar
 

@@ -19,7 +19,7 @@ All of these are in `examples/drumlib.mmm`, unless another file is named.
 | `phase(freq, trig)` | A 0-to-1 phase that restarts on a trigger | Chapter 1 |
 | `sine`, `square` | Waveforms read from a phase | Chapters 1, 4 |
 | `overdrive(x, amount)` | Soft clipping | Chapter 2 |
-| `hp1`, `lp1` | Gentle one-pole filters | Chapters 2, 5 |
+| `lp1`, `hp1` | Gentle one-pole filters | Chapter 2 |
 | `metal6(f1 .. f6)` | Six free-running square waves | Chapter 4 |
 | `ping(x, freq, time)` | A resonator that rings when struck | Chapter 5 |
 | `crush(x, bits)`, `downsample(x, rate)` | Lo-fi | Chapter 6 |

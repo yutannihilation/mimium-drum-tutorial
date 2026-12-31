@@ -90,6 +90,8 @@ pub fn decay(t, time){
 
 This is exponential decay, the shape of almost everything that is struck and left to ring. It starts at 1 and loses the same *proportion* of its level in each equal stretch of time. After `time` seconds it is at 37%. After about seven times that, it is a thousandth of where it began (60 dB down), which is silence for practical purposes. A useful rule of thumb: the sound you hear lasts roughly four to five times the `time` you set.
 
+Decibels (**dB**) appear throughout this tutorial and on most of the plots, because human hearing judges loudness by *ratios*, not differences. Halving an amplitude drops it by about 6 dB, dividing it by 10 drops it by 20 dB, and dividing it by 1,000 drops it by 60 dB. Because `exp(-t / time)` shrinks by the same ratio in every equal stretch of time, it falls by a steady number of decibels per second and sounds like a smooth, even fade. A straight-line fade would drop slowly in decibels at first and then plunge at the very end, sounding as if the note were cut off early.
+
 Two more shapes appear later:
 
 ```rust
