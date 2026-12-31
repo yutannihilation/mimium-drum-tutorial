@@ -21,7 +21,7 @@ It works, and plenty of synth patches do exactly this. But it sounds like "tss",
 
 Metal rings because it has many strong, definite frequencies that do not line up into a musical note. You can imitate that with a handful of oscillators tuned so that none is a simple multiple of another.
 
-Square waves are the right choice. A sine wave has one frequency. A square wave has its fundamental plus a long ladder of harmonics above it (3, 5, 7, 9 times the fundamental and onwards). Six square waves at unrelated pitches therefore give you six ladders that rarely coincide, which adds up to hundreds of separate frequencies in the treble.
+Square waves are the right choice. A sine wave has one frequency. A square wave has its fundamental plus a long ladder of odd harmonics above it (3, 5, 7, 9 times the fundamental and onwards). Six square waves at unrelated pitches give you six ladders that rarely coincide, adding up to well over a hundred separate frequencies in the treble.
 
 From `examples/drumlib.mmm`:
 
@@ -54,7 +54,7 @@ Bar 2 of the example plays this. It is a nasal, organ-like buzz, because the lou
 
 ![One regular square wave, the irregular staircase made by adding six square waves, and the fine, dense wiggle left after filtering](img/04-square-bank.png)
 
-*Thirty milliseconds of the bank. One square wave repeats exactly. Six together make a staircase with no visible pattern, and after the filters of the next section only its fastest movement is left.* The six frequencies were picked for this tutorial. All that matters is that none is a whole-number multiple of another.
+*Thirty milliseconds of the bank. One square wave repeats exactly. Six together make a staircase with no visible pattern, and after the filters of the next section only its fastest movement is left.* These six frequencies are arbitrary; what matters is avoiding simple ratios (like 2:1 or 3:5) where their odd harmonics would regularly coincide.
 
 ## Stage 3: keep only the top
 
@@ -81,13 +81,13 @@ pub fn closed_hat(x, time){
 }
 ```
 
-Compare bars 1 and 3. The noise hat is smooth. The metal hat has a pitch-like shimmer you cannot quite sing.
+Compare bars 1 and 3: the noise hat sounds like smooth hiss, whereas the metal hat has a glassy shimmer with no clear pitch.
 
 ![Three spectra. The unfiltered bank is a forest of separate lines from 263 hertz upward. After filtering, only the lines around 8 kilohertz remain. High-passed noise is a continuous smear with no lines](img/04-hat-spectra.png)
 
 *The difference between metal and hiss. The square-wave bank is made of separate, definite frequencies (the six tallest lines on the left are the six oscillators). The filters keep the crowded top of it. Noise has no lines at all.*
 
-**A note on aliasing.** A digital square wave written this simply is not clean. Its harmonics above 24 kHz (half the sample rate) cannot be represented and fold back down as extra frequencies that were not asked for. For a bass or a lead that would be a fault. For a hi-hat it only adds more unrelated frequencies to a sound made of unrelated frequencies, so these examples leave it alone.
+**A note on aliasing.** A digital square wave written this simply is not band-limited. Its harmonics above half the sample rate (24 kHz at 48 kHz) cannot be represented and fold back down as extra inharmonic frequencies. For a bass or a lead that would be a fault. For a hi-hat it only adds more unrelated frequencies to a sound already made of them, so these examples leave it alone.
 
 ## Stage 4: open hat, and the choke
 

@@ -1,6 +1,6 @@
 # 10. Jungle
 
-Jungle is built on sampled breakbeats, the Amen break above all, re-sequenced into new rhythms ([Wikipedia](https://en.wikipedia.org/wiki/Jungle_music)). Wikipedia's article on the [Amen break](https://en.wikipedia.org/wiki/Amen_break) describes the method in one sentence: producers altered its pitch or speed, or re-ordered its components. Its article on [drum and bass](https://en.wikipedia.org/wiki/Drum_and_bass) gives 165 to 185 BPM as typical for that style's breakbeats. This chapter uses 165.
+[Jungle](https://en.wikipedia.org/wiki/Jungle_music) is built by speeding up sampled breakbeats, especially the [Amen break](https://en.wikipedia.org/wiki/Amen_break), and re-sequencing their pieces into new rhythms, typically around 160 to 175 BPM (with later [drum and bass](https://en.wikipedia.org/wiki/Drum_and_bass) pushing even faster). This chapter uses 165 BPM.
 
 Almost everything here is sequencing. The sounds are the break kit from [chapter 9](09-breakbeat.md), and the question is which part of the break plays when. There are three answers, in order of how much control you give away: write the order by hand, let chance choose within limits, and mangle the audio after it is played.
 
@@ -29,10 +29,10 @@ One row is one bar of the result, and each number is a position on the record, f
 
 - **Bar 1** counts from 0 to 15: the record as it is.
 - **Bar 2** plays the first half of bar 1, starts it again, and ends on position 4, the first snare, three times in four steps.
-- **Bar 3** starts in the record's third bar (32 onwards), then plays the kick pair (10, 11) twice, a snare (36, 37), and the late snare (46) three times.
+- **Bar 3** starts with the first six steps of the record's third bar (32 to 37), then plays the kick pair (10, 11) twice, a snare (36, 37), and the late snare (46) three times in four steps.
 - **Bar 4** opens with the record's last-bar kicks (50, 51) twice, and has four steps in a row that all play position 12.
 
-Runs of numbers that count upwards are stretches of the original. A jump is a cut. A number repeated is a stutter.
+Consecutive numbers play a stretch of the original break, a jump makes a cut, and a repeated number creates a stutter.
 
 The one line that does the chopping:
 
@@ -40,7 +40,7 @@ The one line that does the chopping:
     let out = dusty(break_loop(order[i], tk, speed)) * 0.8
 ```
 
-There is one difference from a sampler worth knowing about. A slice of a recording contains whatever was ringing at that moment, such as the tail of a cymbal struck a step earlier. This break is patterns, so a position with no hit written on it is silent, and a drum that is ringing when the position jumps keeps ringing. The rhythm is the same. The cuts are cleaner than tape.
+There is one difference from a sampler worth knowing about. A slice of a recording contains whatever was ringing at that moment, such as the tail of a cymbal struck a step earlier. Because this break is triggered from patterns, a position with no hit written on it is silent, and a drum that is ringing when the position jumps keeps ringing. The rhythm is the same, though the cuts sound cleaner than sliced tape.
 
 ## Rolls
 
@@ -73,7 +73,7 @@ At the end of bar 2, the two rolled snares are 3 and then 5 semitones up. In bar
 
 ![Three plots over 64 steps. The top one shows the position played on each step: a diagonal line in bar one, then segments that jump back to earlier positions. Below it, the roll count rises to two and three on a few steps, and the tuning steps up and down on the same steps and a few others](img/10-chop.png)
 
-*The three patterns of `17_chop.mmm`, read from the file. Where the blue line lies on the grey one, the record is playing straight.*
+*The three patterns in `17_chop.mmm`. Where the blue line lies on the grey one, the record is playing straight.*
 
 ## Chance, within limits
 
@@ -90,7 +90,7 @@ pub fn rnd(n){
 }
 ```
 
-`rnd` has no memory. It takes a number and scrambles it: the sine of a large multiple of `n`, blown up by a large factor, with everything before the decimal point thrown away. What is left is a number between 0 and 1 that looks unrelated to `n`. Neighbouring values of `n` give 0.38, 0.35, 0.79, 0.80, 0.65, 0.36, 0.11. But the same `n` always gives the same result. The two constants have no meaning beyond being awkward numbers.
+`rnd` has no memory. It takes a number and scrambles it using a standard shader hash: the sine of a large multiple of `n`, scaled up, with the integer part thrown away. What is left is a number between 0 and 1 that looks unrelated to `n`. For `n` = 0, 1, 2, 3, 4, 5, 6 it gives 0.38, 0.35, 0.79, 0.80, 0.65, 0.36, 0.11, and calling it again with the same `n` always gives the same result. The three constants (`12.9898`, `4.1` and `43758.5453`) are arbitrary numbers chosen to scatter nearby inputs cleanly.
 
 So the way to get repeatable chance is to number your decisions. A decision made with `rnd(7)` comes out the same way every time decision 7 comes round.
 
@@ -118,10 +118,10 @@ let sizes  = [1, 1, 1, 2, 2, 3]
 let tunes  = [0, 0, 0, -3, 3, 5]
 ```
 
-These four lists are the composition.
+Those four lists define the arrangement:
 
 - `starts` keeps every cut on a drum. A jump to a random position would often land on a rest.
-- `wild` shapes the phrase. Bar 1 is nearly untouched, so the listener hears the break. Each bar gets wilder towards its end, and the last beat of the phrase is always cut. This is the four-bar logic of chapter 9 again: establish, then vary.
+- `wild` shapes the phrase. Bar 1 is nearly untouched so the listener hears the break, each bar gets busier towards its end, and the last beat of the phrase is always cut, following the same establish-then-vary structure as chapter 9.
 - `sizes` and `tunes` are weighted lists. Half the cuts strike once, and half stay at the original pitch.
 
 ### One decision per slice
@@ -140,7 +140,7 @@ These four lists are the composition.
     let semis = if (cut) pick(tunes, rnd(key + 3000)) else 0
 ```
 
-`i` is the step within the phrase, 0 to 63. The phrase is divided into 32 slices of two steps, an 8th note each, and each slice gets one decision. Two steps is long enough to hold a drum and what follows it. Deciding on every step would shred the break.
+`i` is the step within the phrase, 0 to 63. The phrase is divided into 32 slices of two steps (an 8th note each), and each slice gets one decision. Two steps is long enough to hold a drum and what follows it; deciding on every 16th note would break the rhythm into fragments too short to follow.
 
 `cut` compares the slice's dice with the odds for its beat. If there is no cut, `from` is `slice * 2`, the slice's own place on the record, and the break plays on. If there is a cut, `from` is one of the allowed starts. Either way `pos` adds `i % 2`, so the second step of the slice plays the position after the first.
 
@@ -150,7 +150,7 @@ The decisions about where to jump, how many times to strike, and what pitch each
 
 ![Three plots over 64 steps. The first is a bar chart of the odds of a cut per beat, rising towards the end of each bar and highest in bar four. The second and third show the position played on each step in two different phrases: mostly on the diagonal in bars one and two, with more jumps where the odds are higher](img/10-chance.png)
 
-*`18_chance.mmm`, read from the running program over four phrases. The first and third phrases are identical, and so are the second and fourth. The cuts fall where `wild` is high.*
+*The sequence generated by `18_chance.mmm` over four phrases. The first and third phrases are identical, and so are the second and fourth. The cuts fall where `wild` is high.*
 
 Changing the character of the result is now a matter of editing a list. Put `12` into `starts` three more times and the snare takes over. Set all of `wild` to 0.2 for an even, restless break.
 
@@ -173,7 +173,7 @@ The delay is fed with `self`, the function's own output. While `hold` is off, th
 
 This is different from a roll. A roll strikes the drum again, and each strike is a fresh hit. A stutter replays a piece of audio, including whatever was already ringing in it, exactly.
 
-Make the loop short enough and it stops being a rhythm. At 165 BPM a 64th note is 23 ms long, and a loop that length repeats 44 times a second, which the ear hears as a buzzing low note.
+If the loop is short enough, the rhythm blurs into a pitch: at 165 BPM a 64th note is 23 ms long, so a loop of that length repeats 44 times a second, which the ear hears as a buzzing low note.
 
 ### Rewind
 
@@ -185,7 +185,7 @@ pub fn rewind(sig, on){
 }
 ```
 
-`on > mem(on)` is true on the one sample where `on` switches from 0 to 1, so `since` counts time from the moment the effect starts. `back` is twice that time, in samples. Reading a delay at a distance that grows by two samples per sample means reading one sample *earlier* each time: after 10 ms the output is the sound from 10 ms before the effect began. The sound plays backwards.
+`on > mem(on)` is true on the one sample where `on` switches from 0 to 1, so `since` counts time from the moment the effect starts. `back` is twice that time, in samples. Reading a delay at a distance that grows by two samples per sample means reading one sample *earlier* each time: after 10 ms the output is the sound from 10 ms before the effect began, so the sound plays backwards. The clamp at `47999` keeps `back` inside the 48,000-sample (1-second) delay buffer, which limits a single rewind to half a second at 48 kHz.
 
 A drum played backwards is a swell that ends in a click, with the long tail first and the attack last. Placed just before a beat, it pulls the ear into that beat.
 
@@ -216,7 +216,7 @@ A 16th note lasts `15 / bpm` seconds, and a 32nd half of that. In both phrases, 
 
 ## Sub bass
 
-The last ingredient is the simplest sound in the tutorial. Wikipedia's article on jungle lists deep basslines among the style's ingredients. A sped-up break is small and bright and leaves the bottom of the mix empty, and the plainest thing to put there is a sine wave low enough to be felt more than heard.
+The last ingredient is the simplest sound in the tutorial: a deep sub bass. A sped-up break is small and bright and leaves the bottom of the mix empty, and the plainest thing to put there is a sine wave low enough to be felt more than heard.
 
 ```rust
 pub fn sub(x, freq:float, time){
@@ -239,7 +239,7 @@ The `overdrive` adds a little of the harmonics that let small speakers suggest t
     let bass = sub(bx, bass_note[i], 0.5)
 ```
 
-The bass reads the real step counter, with the plain `tick`. However the drums are cut, the bass plays its four bars straight: a few long notes under a great many short ones.
+The bass reads the real step counter, with the plain `tick`. However the drums are cut, the bass plays its four bars straight, anchoring the busy break with a few long low notes.
 
 ## The track
 

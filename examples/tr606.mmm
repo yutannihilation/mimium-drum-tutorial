@@ -1,6 +1,6 @@
 // tr606.mmm -- voices in the style of the Roland TR-606 (chapter 7).
-// Small, dry and crisp. There are no knobs on the real machine except
-// level, so these voices take nothing but the hit pulse.
+// Small, dry and crisp. The real machine has no tone or decay knobs, so most
+// of these voices take nothing but the hit pulse.
 use drumlib::*
 use filter::*
 use noise::*

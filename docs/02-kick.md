@@ -30,7 +30,7 @@ fn kick_thump(x){
 }
 ```
 
-It is all body. On small speakers it nearly disappears, because there is nothing in it above 50 Hz for them to reproduce.
+On small speakers this nearly disappears, because it has no energy above 50 Hz for them to reproduce.
 
 ## Stage 2: the pitch sweep
 
@@ -76,7 +76,7 @@ pub fn kick(x, tune, sweep, time, click){
 
 Two lines are new.
 
-**The beater** is a burst of noise lasting a few milliseconds. `white!()` comes from mimium's `noise` library and produces a random value between -1 and 1 on every sample: white noise, a hiss containing all frequencies equally. `hp1` is a gentle high-pass filter from the toolkit that removes the part of the noise below 1500 Hz, leaving only the bright part. Its envelope has a `time` of 4 ms, so it is gone before you can hear it as hiss. What remains is a tick that tells the ear exactly when the drum was struck.
+**The beater** is a burst of noise lasting a few milliseconds. `white!()` is a macro (marked by `!`) from mimium's `noise` library that produces a random value between -1 and 1 on every sample: white noise, a hiss containing all frequencies equally. `hp1` is a gentle one-pole high-pass filter from the toolkit that rolls off the frequencies below 1500 Hz, leaving mostly the bright hiss. Its envelope has a `time` of 4 ms, so it is gone before you can hear it as hiss, leaving a short tick that marks the moment of impact.
 
 **Overdrive** bends the waveform:
 
@@ -86,13 +86,13 @@ pub fn overdrive(x, amount){
 }
 ```
 
-`tanh` is a soft clipper. Small values pass through almost unchanged and large values are squeezed towards 1. A sine wave pushed into it comes out with flatter peaks, which adds harmonics above the fundamental. A kick with harmonics is louder to the ear at the same peak level, and it carries on small speakers. The division by `tanh(amount)` makes a full-scale input come out at full scale whatever the amount, so the peaks do not move when you turn the knob. Everything below the peaks is lifted towards them, so the sound does get denser and louder to the ear.
+`tanh` is a soft clipper: small values pass through almost unchanged while large values are compressed towards 1. Pushing a sine wave through it flattens the peaks, which adds harmonics above the fundamental. Those extra harmonics make the kick sound louder at the same peak level and help it cut through on small speakers. Dividing by `tanh(amount)` keeps a full-scale input (`±1`) at full scale for any positive `amount`, so turning the knob lifts the quieter parts of the wave without raising the peaks.
 
 ![Left: output against input for no overdrive (a straight line) and for amounts 1.5 and 5 (increasingly S-shaped curves). Right: a sine wave whose peaks get flatter as the amount rises](img/02-overdrive.png)
 
 *Left: the curve itself. The steeper it is through the middle, the more quiet parts are lifted. Right: what that does to a sine wave. At 5 it is most of the way to a square wave.*
 
-Because the sum of body and beater goes into the overdrive together, the two are pressed into one sound instead of sitting side by side.
+Summing `body` and `beater` before the overdrive makes the soft clipper limit both together, blending the transient click into the body instead of letting them sit as two separate layers.
 
 ![Waveforms of the three kick stages over 150 milliseconds, and their measured pitch. Stage 1 is an evenly spaced sine. Stages 2 and 3 start with tightly packed cycles that spread out, and their pitch falls from about 200 hertz to 50](img/02-kick-stages.png)
 

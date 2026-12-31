@@ -1,6 +1,6 @@
 // modern.mmm -- digital voices in the spirit of today's FM drum machines
-// (chapter 8). Each voice is two sine waves, one bending the other, and each
-// has a single `color` knob that reaches into the timbre.
+// (chapter 8). Each voice uses FM synthesis with a single `color` knob to
+// shape the timbre.
 use drumlib::*
 use filter::*
 use noise::*
@@ -107,7 +107,7 @@ pub fn retrig(x, n:float, bpm){
 }
 
 // --------------------------------------------------------- master bus ----
-// Squashes the loud moments so the quiet ones come up: the pumping glue.
+// Turns down loud peaks so the mix pumps between kicks.
 // thresh: level (0..1) above which gain is reduced
 // amount: 0..1, how strongly
 pub fn glue(sig, thresh, amount){

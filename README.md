@@ -1,8 +1,8 @@
 # Designing drum sounds with mimium
 
-A step-by-step tutorial on building a drum synthesizer from nothing. You start with a click, turn it into a kick, a snare, a clap and hi-hats, then see how the same handful of ideas produce the sounds of the Roland TR-808, TR-909 and TR-606, and a modern FM kit in the spirit of Elektron's machines. The last two chapters before the cheat sheet turn to rhythm: a breakbeat with ghost notes, and the chopped, half-random drums of jungle.
+A step-by-step tutorial on building a drum synthesizer from scratch. You start with a click, turn it into a kick, a snare, a clap and hi-hats, then see how the same handful of ideas produce the sounds of the Roland TR-808, TR-909 and TR-606, plus a modern FM kit in the spirit of Elektron's machines. Chapters 9 and 10 shift focus from sound design to rhythm: a breakbeat with ghost notes, and the chopped, semi-random drums of jungle.
 
-It is written in [mimium](https://mimium.org/en/), a small language where a sound is a function that returns one number per sample. Most of the tutorial is about sound design, and for eight chapters it uses only as much sequencing as you need to hear a beat. Chapters 9 and 10 are about the sequencing.
+It is written in [mimium](https://mimium.org/en/), a small language where a sound is a function that returns one number per sample. Chapters 1 to 8 focus on sound design and use only as much sequencing as you need to hear a beat.
 
 You should be comfortable reading code. You do not need to know signal processing or mimium; each idea is explained when it first appears.
 
@@ -19,7 +19,7 @@ Play any numbered file in `examples/`:
 mimium-cli examples/04_kick.mmm
 ```
 
-A small window titled "mimium guitools" opens, and the sound plays for as long as that window is open. Close the window to stop. While it plays, edit the file and save: mimium recompiles and swaps the new sound in without stopping the audio, so you can turn a number and hear the result within a second. That loop of changing one value and listening is how you learn this.
+A small window titled "mimium guitools" opens, and the sound plays for as long as that window is open. Close the window to stop. While it plays, edit the file and save: mimium recompiles and swaps the new sound in without stopping the audio, so you can change a number and hear the result within a second.
 
 To render a file to numbers instead of sound, for plotting or measuring:
 
@@ -61,12 +61,12 @@ Everything lives flat in `examples/`, because mimium finds your own modules next
 
 Every code block in the chapters is copied from one of these files, so what you read is what runs.
 
-The plots in `docs/img/` are drawn from the examples' rendered output by `tools/figures.py`. The two exceptions are the oscillator-bank chart in chapter 7, which is read from the code, and the signal-flow diagrams, which the script draws by hand. After changing an example, regenerate them with `uv run tools/figures.py` (this needs [uv](https://docs.astral.sh/uv/), which fetches numpy and matplotlib for the script).
+Most plots in `docs/img/` are drawn from the examples' rendered output by `tools/figures.py`. The exceptions are the charts read directly from the code (the oscillator-bank chart in chapter 7, the breakbeat grid in chapter 9, and the pattern charts in chapter 10) and the signal-flow diagrams, which the script draws by hand. After changing an example, regenerate them with `uv run tools/figures.py` (this needs [uv](https://docs.astral.sh/uv/), which fetches numpy and matplotlib for the script).
 
 ## Three ideas the whole tutorial rests on
 
 1. **A hit is a pulse.** The sequencer produces a signal that is zero almost all the time and, for a single sample, jumps to the velocity of the note. Every voice takes that one signal as its first argument.
-2. **A drum is a function of the time since it was hit.** A voice measures how long ago its pulse arrived and computes everything from that: how loud it is, how high its pitch is, how bright it is.
+2. **A drum is a function of the time since it was hit.** Most voices measure how long ago their pulse arrived and compute everything from that: loudness, pitch, and brightness. (Chapter 5 introduces resonators, which decay on their own without needing a separate timer.)
 3. **A voice is a function whose arguments are its knobs.** `bd808(x, tone, time)` has the same controls as the front panel it imitates.
 
 ![Boxes in a row joined by arrows: pattern, hit pulse x, unpack x into trig vel and t, sources, envelopes made from t, sound](docs/img/01-flow-voice.png)
@@ -88,9 +88,9 @@ Each of these was reproduced on mimium 4.2.0.
 
 ## How faithful are the classic machines?
 
-They are recipes, not circuit simulations. Each one follows the structure that published analyses describe (which parts make the sound, at which frequencies, shaped by which envelopes), and leaves out component-level behaviour. A number that comes from a source is cited where it appears in the chapter. Every other number in the code (decay times, filter settings, levels) was chosen for this tutorial. The 909's hi-hats and cymbals are 6-bit samples on the real machine, so that part can only be an impression. The breakbeat in chapters 9 and 10 is synthesized too. It has the outline of the Amen break as described in prose, and it is not a transcription or a sample of it.
+They are recipes, not circuit simulations. Each one follows the structure that published analyses describe (which parts make the sound, at which frequencies, shaped by which envelopes), leaving out component-level behaviour. Numbers taken from published analyses are cited where they appear; all other parameters (decay times, filter settings, levels) are tuned by ear for this tutorial. The 909's hi-hats and cymbals are 6-bit samples on the real machine, so that part can only be an impression. The breakbeat in chapters 9 and 10 is synthesized too: it borrows the outline of the Amen break rather than transcribing or sampling it.
 
-All measurements quoted in the chapters were taken from rendered output, and so are the plots of sound. The signal-flow diagrams are drawn by hand to match the code.
+All measurements quoted in the chapters were taken from rendered output.
 
 ## Sources
 

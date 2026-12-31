@@ -1,6 +1,6 @@
 # 8. A modern digital kit
 
-The classic machines gave each drum a fixed circuit and one or two knobs. Modern drum machines, with Elektron's as the best-known examples, take a different view: every track is a small synthesizer with a deep sound engine, followed by its own effects, and the sequencer can change any knob on any step. The sounds are harder, stranger and more mobile.
+The classic machines gave each drum a fixed circuit and one or two knobs. Modern drum machines, with Elektron's as the best-known examples, take a different approach: every track is a small synthesizer with a deep sound engine followed by its own effects, and the sequencer can change any knob on any step. The sounds are harder, stranger, and constantly shifting from step to step.
 
 This chapter builds a kit on those lines. It is not a model of any one product. It borrows three ideas that Elektron's manuals document:
 
@@ -12,7 +12,7 @@ The voices are in `examples/modern.mmm`. Play `examples/13_fm.mmm` and `examples
 
 ## FM in one line
 
-FM stands for frequency modulation: one oscillator (the **modulator**) wobbles the pitch of another (the **carrier**), fast enough that you hear a change of tone and not a vibrato. In practice it is done by adding the modulator to the carrier's phase.
+FM stands for frequency modulation: one oscillator (the **modulator**) wobbles the pitch of another (the **carrier**), fast enough that you hear a change of tone rather than vibrato. In digital synthesizers it is normally implemented as phase modulation, adding the modulator to the carrier's phase so the base pitch stays stable.
 
 ```rust
 pub fn fm(ph, push){
@@ -67,7 +67,7 @@ pub fn fm_kick(x, tune, sweep, color, time){
 }
 ```
 
-The skeleton is the kick from chapter 2: a sine with a pitch sweep and a volume envelope. The click is different. Instead of adding noise, a modulator roughens the first 15 ms of the sine itself. The attack and the body are one object, so they cannot drift apart when you change the pitch. With `color` at 0 this is a clean sub kick. Turned up, the front of it tears.
+The skeleton is the kick from chapter 2: a sine with a pitch sweep and a volume envelope. The click is different. Instead of adding noise, a modulator roughens the first 15 ms of the sine itself. Because the attack and the body come from the same oscillator, they stay tied together when you change the pitch. At `color` 0 this is a clean sub kick; turning `color` up roughens the attack with harmonic distortion.
 
 The sweep is now a multiple of the tuning, where chapter 2 added a fixed number of Hz. With the sweep in proportion, the kick keeps its shape when a parameter lock changes its pitch.
 
@@ -88,9 +88,9 @@ pub fn fm_snare(x, tune, color, time){
 }
 ```
 
-Here the modulator is **noise**, slowed down first by the one-pole low-pass `lp1` so that it wanders instead of jumping. A sine wave whose phase is pushed around by a wandering signal grows a skirt of hiss on either side of its own pitch, and the harder it is pushed, the wider the skirt and the less of the tone is left. So one knob, `color`, takes the drum from a pure tone, through a tone wrapped in noise, to mostly noise with a trace of the tone left in it. The only filter is on the modulator. Nothing filters the sound itself. The second carrier, 7.1 times higher, gets the same treatment further up, which brightens the result.
+Here the modulator is **noise**, smoothed first by the one-pole low-pass `lp1` so that it wanders instead of jumping randomly from sample to sample. Pushing a sine wave's phase with a wandering signal spreads a skirt of noise around its pitch; the harder it is pushed, the wider and louder that noise becomes relative to the tone. One knob, `color`, therefore sweeps the drum from a pure tone, through a tone wrapped in noise, to a dense noisy burst with the tone still sitting underneath. The only filter is on the modulator, not on the audio output. A second carrier 7.1 times higher gets the same treatment further up, brightening the snap.
 
-The slowing-down matters. Raw white noise jumps to an unrelated value on every sample, and a phase shaken that way gives the tone plus ordinary flat noise, with no band at all.
+The smoothing matters. Raw white noise jumps to an unrelated value on every sample, and a phase shaken that way gives the tone plus ordinary flat noise, with no band at all.
 
 ![Three spectra of the FM snare. At color 0 a single peak at 190 hertz. At 0.3 the same peak standing on a broad skirt of noise. At 1 a broad noise spectrum sloping gently downward, with the tone still standing above it](img/08-fm-snare.png)
 
@@ -168,9 +168,9 @@ pub fn multimode(x, cutoff, q, mode){
 
 ![Three gain curves against frequency with the cutoff at 1000 hertz: one flat below it and falling above, one peaked at it, one rising to it and flat above](img/08-multimode.png)
 
-*The filter's response at the three named settings of `mode`, measured from the code. The small bump at the cutoff comes from the `q` of 1.5.*
+*Frequency response at the three named settings of `mode`, measured from an impulse. The small bump at the cutoff comes from the `q` of 1.5.*
 
-In `track_fx` the cutoff is `cutoff + sweep * decay(t, 0.08)`: the filter jumps open on every hit and closes over 80 ms. On the kick in the kit, that lets the roughened attack through and then shuts down to leave only the low body.
+In `track_fx` the cutoff is `cutoff + sweep * decay(t, 0.08)`: the filter jumps open on every hit and falls back towards `cutoff` with an 80 ms decay time. On the kick in the kit, that lets the roughened attack through and then closes down to leave only the low body.
 
 ## Parameter locks
 
@@ -216,7 +216,7 @@ pub fn chance(x, p){
     let sx = chance(hit(snare_pat, step, tk), snare_odds[i])
 ```
 
-The pattern rarely plays the same way twice in a row, and you did not have to program the variation.
+The pattern varies on its own from bar to bar without having to write out a longer sequence.
 
 **Retrig** turns one hit into a burst:
 
@@ -245,7 +245,7 @@ The number of repeats is itself a parameter lock.
 
 ![Four plots: kick hits over one bar, the kick's tuning stepping up to 60 and 68 hertz on two of them, hat hits with one step doubled and one quadrupled, and snare hits over four bars where some programmed quiet notes are missing](img/08-sequencer.png)
 
-*The sequencer features of `14_modern_kit.mmm`, read from the running program. In the bottom row, an empty circle is a note that was programmed and did not play.*
+*The sequencer features of `14_modern_kit.mmm`. In the bottom row, an empty circle is a note that was programmed and did not play.*
 
 ## An LFO
 
@@ -256,7 +256,7 @@ An LFO (low-frequency oscillator) is an oscillator too slow to hear, used to mov
     let hat = fm_metal(hx, 900, 0.3 + lfo * 0.6, 0.04)
 ```
 
-A sine at 0.2 Hz takes five seconds per cycle. Scaled to run between 0 and 1, it sweeps the hat's `color` so the hats slowly brighten and darken over a little under three bars. Movement at a different length from the pattern is what keeps a one-bar loop from sounding like a one-bar loop.
+A sine at 0.2 Hz takes five seconds per cycle. Scaled to run between 0 and 1, it sweeps the hat's `color` so the hats slowly brighten and darken over a little under three bars. Choosing a modulation cycle that does not line up with the bar length keeps a one-bar loop from feeling repetitive.
 
 ## Sends and the master bus
 
@@ -302,7 +302,7 @@ Because the level follower is slow, the very start of each kick gets through bef
 - In `13_fm.mmm`, set every `ratio` to 1 and listen to `color` alone. Then set every `color` to 0.5 and listen to `ratio` alone.
 - Lock a different knob. Add a `kick_color` pattern and feed it to `fm_kick` through `latch`.
 - Give the snare a `track_fx` with `mode` at 0.5 and `rate` at 6000 for a crushed, boxy snare.
-- Change the LFO rate to `7`. At that speed it stops being a slow sweep and becomes a flutter on every hat.
+- Change the LFO rate to `7`. At that speed the slow sweep turns into a rapid flutter on every hat.
 - Change the delay time from `45 / bpm` to `30 / bpm` (two 16ths) or `60 / bpm` (a quarter note).
 
 Next: [a breakbeat and its ghost notes](09-breakbeat.md).

@@ -94,7 +94,7 @@ The pulse is used twice, once at 0.3 of its height where it was written and once
 
 ![Two rows of hit pulses over one bar. In the first, five pulses stand exactly on steps 4, 7, 9, 12 and 15. In the second, the small pulses stand slightly after steps 7, 9 and 15, and steps 4 and 12 each have a small pulse followed closely by a tall one](img/09-feel.png)
 
-*The snare's hit signal in parts 2 and 3, read from the running program.*
+*The snare's hit signal in parts 2 and 3 of `15_ghost_notes.mmm`.*
 
 A flam here places the main stroke after the step. A drummer does it the other way round, with the grace note early and the main stroke on the beat. At 25 ms the difference is a matter of feel.
 
@@ -111,13 +111,13 @@ let snare_bars = [0, 0, 0, 0,  1, 0, 0, 0.3,  0, 0.3, 0, 0,  1, 0, 0, 0.3,
 
 One row is one bar. The first two are the same. In the third the second backbeat arrives two steps late. The fourth is different again.
 
-That shape follows Wikipedia's description of the Amen break: two bars of the same beat, a delayed snare in the third, and in the fourth an empty first beat, a syncopated pattern and an early crash. The fourth bar here drops only its opening kick. The exact steps, and all the velocities, were chosen for this tutorial. They are not a transcription of the record.
+That outline is borrowed from the Amen break: two identical bars, a delayed snare in the third, and in the fourth a missing opening kick, a syncopated snare line and an early crash. It is a loose sketch of that structure rather than a transcription of the record.
 
 ![A grid of four bars with rows for kick, snare, ride and crash. The kick and snare patterns of bars one and two are identical. In bar three the last snare moves later. Bar four starts without a kick and has a crash in its second half](img/09-break.png)
 
-*The whole break, read from `breakkit.mmm`. Positions are numbered from 0 to 63, and chapter 10 uses those numbers.*
+*The four-bar break in `breakkit.mmm`. Positions are numbered from 0 to 63, and chapter 10 uses those numbers.*
 
-Three of the four bars are nearly alike, and that is the point of a four-bar phrase. The ear learns the bar, and then the changes in bars three and four mean something.
+Because the first two bars repeat, the variations in bars three and four stand out clearly.
 
 ## A kit that plays like a record
 
@@ -135,7 +135,7 @@ pub fn break_loop(pos, tk, speed){
 }
 ```
 
-Give it the step counter as `pos` and it plays the four bars in order. Nothing says it has to be given the step counter, and chapter 10 depends on that.
+Passing the step counter as `pos` plays the four bars in order, while passing any other sequence of positions lets chapter 10 jump around the break.
 
 Second, every voice takes `speed`, and uses it in two places:
 
@@ -166,7 +166,7 @@ fn held(speed:float, trig){
 }
 ```
 
-It is the speed as it was when the drum was struck, so a drum that is still ringing does not change pitch when the next step asks for a different speed. The last line covers two edges. Before the first hit `latch` has nothing to hold and returns 0, and a filter asked for a cutoff of 0 Hz fills its memory with nonsense: the first hit would come out as a loud click. And a filter asked for more than half the sample rate fails altogether, so the speed stops at 3.
+It holds the speed from the moment the drum was struck, so a ringing drum does not shift pitch when the next step asks for a different speed. The last line handles two edge cases: before the first hit `latch` returns 0, and passing 0 Hz to a filter leaves bad state in its memory (making the first hit click loudly), while a cutoff above half the sample rate makes the filter unstable, so `held` falls back to `speed` before the first hit and caps it at 3.
 
 ![Two waveforms of a kick drum on the same time axis. The second has the same shape as the first, compressed in time](img/09-speed.png)
 
@@ -201,14 +201,14 @@ fn dsp(){
 }
 ```
 
-Four bars at 137 BPM last seven seconds, the length of the original. `speed` is tied to the tempo: this is a record, and the only way to make a record faster is to turn it faster.
+Four bars at 137 BPM last seven seconds, matching the length of the original Amen break. Because `speed` is tied to `bpm`, speeding up the tempo raises the pitch and shortens every drum just like spinning a record faster.
 
-Change `bpm` to 165 and listen. The tempo rises, and with it the pitch of every drum, by a factor of 1.2, a little over three semitones. The break gets smaller, harder and more urgent. That sound, a funk drummer at the wrong speed, is where the next chapter starts.
+Change `bpm` to 165 and listen. Both the tempo and every drum's pitch rise by a factor of 1.2 (a little over three semitones), making the break tighter, brighter and more urgent. That sped-up breakbeat is the starting point for chapter 10.
 
 ## Things to try
 
-- In `15_ghost_notes.mmm`, change the `0.3` in `force` to `0.15`, then to `0.6`. Find the point where the ghost notes stop being felt and start being heard.
-- Change `lag` from `0.012` to `0.03`. The ghost notes stop sounding relaxed and start sounding wrong.
+- In `15_ghost_notes.mmm`, change the `0.3` in `force` to `0.15`, then to `0.6`, to hear where the ghost notes cross from background texture into main hits.
+- Change `lag` from `0.012` to `0.03` to hear how quickly a relaxed drag turns into sloppy timing.
 - In `breakkit.mmm`, replace `let hard = vel * vel` with `let hard = 1`. Every snare hit now has the tone of a full one. Listen to what the ghost notes turn into.
 - In `16_break.mmm`, set `speed` to `1` while `bpm` is 165. The tempo is fast and the drums are at their original pitch, which is what a sampler's time-stretch function tries to give you.
 - Edit bar four of `snare_bars` and `kick_bars`. The last bar of a phrase is where a drummer plays a fill.

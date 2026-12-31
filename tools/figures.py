@@ -8,7 +8,8 @@
     uv run tools/figures.py kick fm    # only figures whose name contains one of these words
 
 Each plot of a sound is drawn from audio that mimium-cli renders offline (the
-oscillator-bank chart is read straight from the code). The script writes
+oscillator-bank chart and pattern charts are read straight from the code, and
+the signal-flow diagrams are drawn by hand). The script writes
 short probe programs next to the examples (mimium finds modules beside the file
 that uses them), renders them to CSV in a temporary folder, and removes the
 probes again.

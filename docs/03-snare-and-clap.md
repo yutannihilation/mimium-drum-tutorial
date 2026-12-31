@@ -1,6 +1,6 @@
 # 3. Snare and clap
 
-The kick was a tone. The snare is a tone and a noise at once, and the clap is noise alone, shaped by an unusual envelope. This chapter introduces filters, which are how you give noise a colour.
+The kick was mostly a tone. A snare combines a tone and noise in roughly equal parts, and a clap is noise alone, shaped by a multi-burst envelope. This chapter introduces filters, which shape the frequency balance of noise.
 
 ## The snare is two instruments
 
@@ -13,7 +13,7 @@ Play `examples/05_snare.mmm`. Bar 1 is the head alone, bar 2 the wires alone, ba
 
 ### The head
 
-Measurements of real snare drums show that the head's strongest motion produces two partials, at roughly 180 Hz and 330 Hz (Gordon Reid's analysis in *Synth Secrets* is the source used here). They are not a harmonic pair: 330 is not a multiple of 180. That mismatch is why a drum sounds like a drum and not like a note.
+Measurements of real snare drums show that the head's strongest motion produces two partials, at roughly 180 Hz and 330 Hz (following Gordon Reid's analysis in *Synth Secrets*). They are not a harmonic pair: 330 is not a multiple of 180. That mismatch is why a drum sounds like a drum and not like a note.
 
 ```rust
 fn snare_head(x){
@@ -37,7 +37,7 @@ fn snare_wires(x){
 }
 ```
 
-`highpass(signal, cutoff, q)` comes from mimium's `filter` library, along with `lowpass` and `bandpass`. The second argument is the cutoff in Hz. The third, `q`, controls how sharp the corner is: around 0.7 is a smooth corner, and higher values add a peak at the cutoff frequency that you hear as a whistle or ring. Here everything below 1800 Hz is removed.
+`highpass(signal, cutoff, q)` comes from mimium's `filter` library, along with `lowpass` and `bandpass`. The second argument is the cutoff in Hz. On a high-pass or low-pass filter, the third argument, `q`, controls resonance at the cutoff: around 0.7 gives a smooth roll-off, and higher values add a peak at the cutoff frequency that you hear as a whistle or ring. Here frequencies below 1800 Hz are rolled off.
 
 ![Four spectra side by side: flat white noise, the same with everything below 1800 hertz rolled off, the same again with the top rolled off above 8500 hertz, and a peak centred on 1300 hertz](img/03-noise-filters.png)
 
@@ -69,7 +69,7 @@ pub fn snare(x, tune, snappy, time){
 
 Three refinements over the stages:
 
-- **`bend`** is a small, very fast pitch sweep, the same trick as the kick's but only 40% high and gone in a few milliseconds. It gives the stick's impact.
+- **`bend`** is a small, fast pitch sweep, the same trick as the kick's but only 40% above the resting pitch and with an 8 ms decay time, adding a brief stick impact.
 - **The second partial is a ratio** (1.83, which is 330 / 180) of `tune`, so one knob moves the whole drum.
 - **A low-pass filter at 8.5 kHz follows the high-pass.** Two filters in a row leave a band, here from 1.8 to 8.5 kHz. Without the low-pass the top octave of the noise dominates and the snare sounds thin and fizzy.
 
@@ -87,7 +87,7 @@ The balance between head and wires is the main decision in any snare. Lean towar
 
 ## The clap
 
-A hand clap is not one event. Several people clap, never quite together, and the room adds a short tail. The ear reads those few closely spaced bursts as "hands".
+A real hand clap is never a single sharp impulse: several hands strike slightly out of sync, and the room adds a short tail. Those closely spaced bursts are what the ear reads as clapping hands.
 
 Play `examples/06_clap.mmm`. Bar 1 is a single burst, which sounds like a snare with no drum. Bar 2 is the finished clap.
 
@@ -98,7 +98,7 @@ fn clap_single(x){
 }
 ```
 
-A **band-pass filter** keeps a region around its centre frequency and removes what is above and below. Clapping hands are loudest between about 1 and 2 kHz, so the filter sits at 1300 Hz.
+A **band-pass filter** keeps a region around its centre frequency and attenuates what is above and below. Clapping hands are loudest between about 1 and 2 kHz, so the filter sits at 1300 Hz. On `bandpass`, higher values of `q` narrow the pass band around the centre frequency. One quirk of mimium's `filter` library is worth keeping in mind: `bandpass` has a gain of `q` at its centre frequency, so raising `q` also makes the signal louder and you will need to turn the output down to compensate.
 
 The finished voice changes only the envelope:
 
@@ -117,9 +117,7 @@ pub fn clap(x, time){
 This is where having `t` as an ordinary number pays off.
 
 - **`hands`** covers the first 33 ms. `t % 0.011` is the remainder after dividing `t` by 11 ms, so it runs from 0 up to 11 ms and starts over, three times. Feeding that into `decay` gives three sharp bursts, 11 ms apart.
-- **`room`** takes over after 33 ms. `t - 0.033` restarts the clock at that point, so a fourth, longer decay begins where the bursts end.
-
-Three short spikes and a tail, from four lines of arithmetic.
+- **`room`** takes over after 33 ms. `t - 0.033` shifts the clock to start at that point, so a fourth, longer decay begins where the bursts end.
 
 ![A single short noise burst, then an envelope with three sharp spikes eleven milliseconds apart followed by a slow tail, then noise shaped by that envelope](img/03-clap.png)
 

@@ -4,7 +4,7 @@ A summary of the building blocks, starting values for common drums, and a way of
 
 ## The toolkit at a glance
 
-All of these are in `examples/drumlib.mmm`, except the last five rows, which name their file.
+All of these are in `examples/drumlib.mmm`, unless another file is named.
 
 | Function | What it gives you | Introduced |
 |---|---|---|
@@ -19,11 +19,13 @@ All of these are in `examples/drumlib.mmm`, except the last five rows, which nam
 | `phase(freq, trig)` | A 0-to-1 phase that restarts on a trigger | Chapter 1 |
 | `sine`, `square` | Waveforms read from a phase | Chapters 1, 4 |
 | `overdrive(x, amount)` | Soft clipping | Chapter 2 |
-| `lp1`, `hp1` | Gentle one-pole filters | Chapter 2 |
+| `hp1`, `lp1` | Gentle one-pole filters | Chapters 2, 5 |
 | `metal6(f1 .. f6)` | Six free-running square waves | Chapter 4 |
 | `ping(x, freq, time)` | A resonator that rings when struck | Chapter 5 |
 | `crush(x, bits)`, `downsample(x, rate)` | Lo-fi | Chapter 6 |
 | `multimode(x, cutoff, q, mode)` | Low-, band- and high-pass in one | Chapter 8 |
+| `fm(ph, push)` (`modern.mmm`) | Phase-modulated sine wave | Chapter 8 |
+| `glue(sig, thresh, amount)` (`modern.mmm`) | Master bus compressor | Chapter 8 |
 | `chance(x, p)`, `retrig(x, n, bpm)` (`modern.mmm`) | A hit that may not happen; a hit that happens `n` times | Chapter 8 |
 | `nudge(x, secs)`, `flam(x, gap)` (`breakkit.mmm`) | A hit moved late; a grace note before a hit | Chapter 9 |
 | `break_loop(pos, tk, speed)` (`breakkit.mmm`) | A four-bar break, played from any position at any speed | Chapter 9 |
@@ -51,14 +53,14 @@ These are the settings used in this tutorial's own voices, gathered in one place
 
 | Drum | Source | Pitch | Pitch sweep | Decay `time` | Noise |
 |---|---|---|---|---|---|
-| Kick, basic | Sine | 50 Hz | +180 Hz over 30 ms | 0.2 s | 4 ms of high-passed click |
-| Kick, 808 style | Resonator | 49.5 Hz | Barely any | 0.05 to 0.8 s | None, a 1 ms pulse instead |
-| Kick, 909 style | Sine, slightly distorted | 48 Hz | +240 Hz over 12 to 60 ms | 0.3 s | 5 ms of low-passed noise |
-| Kick, 606 style | Two resonators | 60 and 130 Hz | +11 Hz | 0.037 s | None |
-| Snare | Two sines | 185 and 339 Hz | +40% for 8 ms | 0.07 s | 1.8 to 8.5 kHz band, 0.11 s |
-| Snare, 808 style | Two resonators | 238 and 476 Hz | None | 0.045 s | Above 2.2 kHz, 0.075 s |
-| Tom | Resonator or sine | 90 to 185 Hz | +35% for 25 ms | 0.2 s | Optional low-passed tail |
-| Conga | Resonator | 185 to 400 Hz | +35% for 25 ms | 0.09 s | None |
+| Kick, basic | Sine | 50 Hz | +180 Hz, decay 30 ms | 0.2 s | 4 ms of high-passed click |
+| Kick, 808 style | Resonator | 49.5 Hz | +130% for 6 ms, then slight sigh | 0.05 to 0.8 s | None, a 1 ms pulse instead |
+| Kick, 909 style | Sine, slightly distorted | 48 Hz | +240 Hz, decay 12 to 62 ms | 0.3 s | 5 ms of low-passed noise + 0.5 ms pulse |
+| Kick, 606 style | Two resonators | 60 and 130 Hz | +11 Hz, decay 30 ms | 0.037 s | None |
+| Snare | Two sines | 185 and 339 Hz | +40%, decay 8 ms | 0.07 s | 1.8 to 8.5 kHz band, 0.11 s |
+| Snare, 808 style | Two resonators | 238 and 476 Hz | None | 0.045 s | 2.2 to 7 kHz band, 0.075 s |
+| Tom | Resonator or sine | 90 to 185 Hz | +35%, decay 25 ms | 0.2 s | Optional low-passed tail |
+| Conga | Resonator | 185 to 400 Hz | +35%, decay 25 ms | 0.09 s | None |
 | Clave, block | Resonator | 1.2 to 2.5 kHz | None | 0.018 s | None |
 | Clap | Band-passed noise | Centre 1 to 1.3 kHz | | Tail 0.09 s | Three or four bursts 10 ms apart |
 | Closed hat | Six squares, filtered | Band 7 to 8 kHz | | 0.02 to 0.03 s | |

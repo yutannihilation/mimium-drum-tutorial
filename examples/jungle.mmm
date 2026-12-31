@@ -35,7 +35,7 @@ pub fn rewind(sig, on){
 
 // -------------------------------------------------------------- bass ----
 // A sine wave low enough to feel. The phase never restarts, so a new note
-// bends away from the old one without a click.
+// starts smoothly from the current phase without a click.
 pub fn sub(x, freq:float, time){
     let trig = x > 0
     let vel = latch(x, trig)
