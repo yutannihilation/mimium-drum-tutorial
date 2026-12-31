@@ -1,0 +1,56 @@
+// 19 -- jungle: a chopped break, glitches on the drum bus, and a sub bass.
+use drumlib::*
+use breakkit::*
+use jungle::*
+use modern::*
+
+let bpm = 165
+
+let starts = [0, 4, 10, 12, 36, 46, 50, 54, 58]
+let wild   = [0, 0, 0, 0.3,  0, 0.2, 0.5, 0.7,  0, 0, 0.3, 0.5,  0.3, 0.6, 0.9, 1]
+let sizes  = [1, 1, 1, 2, 2, 3]
+let tunes  = [0, 0, 0, -3, 3, 5]
+
+// Glitches, one number per step: 0 is none, 1 repeats the last 16th note,
+// 2 repeats the last 32nd, 3 plays backwards.
+let glitch = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+              0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 1, 1, 1,
+              0, 0, 0, 0,  0, 0, 3, 3,  0, 0, 0, 0,  0, 0, 0, 0,
+              0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 1, 1, 2]
+
+// The bass: long notes, pitch locked per step, in Hz.
+let bass_pat  = [1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0.8, 0,  0, 0, 0, 0,
+                 1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0.8, 0, 0.8, 0,
+                 1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0.8, 0,  0, 0, 0, 0,
+                 1, 0, 0, 0,  0, 0, 0.8, 0,  0, 0, 0.8, 0,  0, 0, 0, 0]
+let bass_note = [44, 44, 44, 44,  44, 44, 44, 44,  44, 44, 52, 52,  52, 52, 52, 52,
+                 44, 44, 44, 44,  44, 44, 44, 44,  44, 44, 44, 44,  65, 65, 58, 58,
+                 44, 44, 44, 44,  44, 44, 44, 44,  44, 44, 52, 52,  52, 52, 52, 52,
+                 39, 39, 39, 39,  39, 39, 49, 49,  49, 49, 58, 58,  58, 58, 58, 58]
+
+fn dsp(){
+    let step = step16(bpm, 0.5)
+    let i = step % 64
+
+    // The chopped break, as in 18_chance.mmm.
+    let slice = floor(i / 2)
+    let key = slice + (floor(step / 64) % 2) * 100
+    let cut = rnd(key) < wild[floor(i / 4)]
+    let from = if (cut) pick(starts, rnd(key + 1000)) else slice * 2
+    let n = if (cut) pick(sizes, rnd(key + 2000)) else 1
+    let semis = if (cut) pick(tunes, rnd(key + 3000)) else 0
+    let tk = retrig(tick(step), n, bpm)
+    let drums = dusty(break_loop(from + i % 2, tk, bpm / 137 * 2 ^ (semis / 12)))
+
+    // Glitches work on the sound of the drum bus, not on the pattern.
+    let g = glitch[i]
+    let looped = stutter(drums, g == 1 || g == 2, if (g == 2) 7.5 / bpm else 15 / bpm)
+    let bus = rewind(looped, g == 3)
+
+    // The bass plays the phrase straight, whatever the drums are doing.
+    let bx = hit(bass_pat, step, tick(step))
+    let bass = sub(bx, bass_note[i], 0.5)
+
+    let out = glue(bus * 0.7 + bass * 0.5, 0.3, 0.6)
+    (tanh(out), tanh(out))
+}

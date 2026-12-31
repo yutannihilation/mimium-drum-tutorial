@@ -1,0 +1,29 @@
+// 15 -- ghost notes. One snare line played four ways, two bars each.
+use drumlib::*
+use breakkit::*
+
+let kick_pat  = [1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0]
+let back_pat  = [0, 0, 0, 0,  1, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0]
+let ghost_pat = [0, 0, 0, 0,  0, 0, 0, 1,  0, 1, 0, 0,  0, 0, 0, 1]
+
+fn dsp(){
+    let step = step16(100, 0.5)
+    let tk = tick(step)
+    let part = floor(step / 32) % 4
+
+    // Part 0: the backbeat alone.
+    // Part 1: the notes in between, hit as hard as the backbeat.
+    // Part 2: the same notes as ghosts, at a third of the force.
+    // Part 3: the ghosts a little late, and a flam on the backbeat.
+    let force = if (part == 0) 0 else if (part == 1) 1 else 0.3
+    let lag = if (part == 3) 0.012 else 0
+    let back = hit(back_pat, step, tk)
+    let flammed = flam(back, 0.025)
+    let ghosts = nudge(hit(ghost_pat, step, tk) * force, lag)
+    let sx = ghosts + (if (part == 3) flammed else back)
+
+    let k = brk_kick(hit(kick_pat, step, tk), 1)
+    let s = brk_snare(sx, 1)
+    let out = tanh(k * 0.8 + s * 0.7)
+    (out, out)
+}

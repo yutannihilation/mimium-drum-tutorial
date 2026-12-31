@@ -19,7 +19,8 @@ These things are written by hand here and need updating by hand if the code
 they describe changes: the signal-flow diagrams; the titles, labels and marked
 values; the probe lines that call a library filter or a voice with literal
 settings; and the sequencer probe, which repeats the kit's tempo and its
-`retrig`, `chance` and `latch` calls.
+`retrig`, `chance` and `latch` calls; and the tempos of examples 15, 18 and 19
+in the figures of chapters 9 and 10.
 """
 import os
 import re
@@ -100,9 +101,10 @@ def pitch_track(x, t1=None):
     return (cross[:-1] + cross[1:]) / 2, 1 / np.diff(cross)
 
 
-def spectrum(x, smooth=None):
-    """Magnitude spectrum in dB relative to its peak. smooth = bands per octave."""
-    X = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+def spectrum(x, smooth=None, window=True):
+    """Magnitude spectrum in dB relative to its peak. smooth = bands per octave.
+    window=False suits a whole hit that starts at the first sample and has died away by the last."""
+    X = np.abs(np.fft.rfft(x * np.hanning(len(x)) if window else x)) ** 2
     f = np.fft.rfftfreq(len(x), 1 / SR)
     if smooth:
         edges = 20 * 2 ** (np.arange(0, np.log2(SR / 2 / 20) * smooth + 1) / smooth)
@@ -938,6 +940,210 @@ def fig_flow_modern():
         note="Left of the mixer: once per track.  Right of it: once, for the whole kit.")
 
 
+# ============================================================ chapters 9, 10 ====
+def nums(filename, name):
+    """The numbers of a top-level `let name = [...]`, read from the example."""
+    body = grab_let(filename, name).split("=", 1)[1]
+    return np.array([float(v) for v in re.findall(r"-?\d+\.?\d*", body)])
+
+
+def fig_ghost():
+    src = "use drumlib::*\nuse breakkit::*\n" + ONE + "let soft = [0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n" + """
+fn dsp(){
+""" + HIT + """    (brk_snare(x, 1), brk_snare(hit(soft, step, tk), 1), brk_kick(x, 1), brk_kick(x, 1.2))
+}
+"""
+    d = render("ghost", src, 0.5)
+    hard, soft = d[:, 0], d[:, 1]
+    fig, ax = panels(1, 3, height=2.3, gridspec_kw={"width_ratios": [1, 1, 1.5]})
+    ax = ax[0]
+    lim = np.abs(hard).max() * 1.08
+    for a, x, c, title in ((ax[0], hard, C1, "Hit at velocity 1"), (ax[1], soft, C2, "Hit at velocity 0.3: a ghost note")):
+        wave(a, x, 0, 0.2, color=c, lw=0.7, ylim=(-lim, lim))
+        a.set_title(title)
+        a.set_xlabel("ms")
+    def tone(x):
+        # Energy around the head's 205 Hz tone, which is the peak of both spectra.
+        X = np.abs(np.fft.rfft(x[:int(0.25 * SR)])) ** 2
+        fr = np.fft.rfftfreq(int(0.25 * SR), 1 / SR)
+        return X[(fr > 150) & (fr < 260)].sum()
+
+    for x, c, label in ((hard, C1, "velocity 1"), (soft, C2, "velocity 0.3")):
+        f, db = spectrum(x[:int(0.25 * SR)], smooth=6, window=False)
+        offset = 10 * np.log10(tone(x) / tone(hard))
+        ax[2].plot(f, db + offset, color=c, lw=2, label=label)
+    logf(ax[2], 80, 20000)
+    ax[2].set_ylim(-70, 22)
+    ax[2].set_yticks([-60, -40, -20, 0])
+    ax[2].set_title("Their spectra (dB, on one scale)")
+    ax[2].set_xlabel("Hz")
+    ax[2].legend(loc="upper right", fontsize=8.5)
+    save(fig, "09-ghost")
+
+    k1, k2 = d[:, 2], d[:, 3]
+    fig, ax = panels(2, height=1.25, sharex=True)
+    ax = ax[:, 0]
+    wave(ax[0], k1, 0, 0.25, color=C1)
+    ax[0].set_title("brk_kick at speed 1")
+    wave(ax[1], k2, 0, 0.25, color=C2)
+    ax[1].set_title("The same hit at speed 1.2: every cycle and every envelope is shorter by the same factor")
+    ax[1].set_xlabel("ms")
+    save(fig, "09-speed")
+
+
+def fig_break():
+    rows = [("crash", "crash_bars", C3), ("ride", "ride_bars", C3), ("snare", "snare_bars", C2), ("kick", "kick_bars", C1)]
+    fig, ax = plt.subplots(figsize=(8.0, 2.4))
+    for y, (label, name, color) in enumerate(rows):
+        v = nums("breakkit.mmm", name)
+        assert len(v) == 64
+        i = np.nonzero(v)[0]
+        ax.scatter(i, np.full(len(i), y), s=15 + 75 * v[i] ** 2, color=color, zorder=3)
+    for b in range(5):
+        ax.axvline(b * 16 - 0.5, color=INK2, lw=1)
+    ax.set_yticks(range(4))
+    ax.set_yticklabels([r[0] for r in rows])
+    ax.set_ylim(-0.6, 3.6)
+    ax.set_xlim(-1, 64)
+    ax.set_xticks([0, 16, 32, 48])
+    ax.set_xticklabels(["bar 1  (position 0)", "bar 2  (16)", "bar 3  (32)", "bar 4  (48)"], ha="left")
+    ax.set_xticks(np.arange(0, 64, 4), minor=True)
+    ax.grid(True, which="minor", axis="x")
+    ax.grid(False, axis="y")
+    ax.set_title("The four bars in breakkit.mmm. A larger dot is a harder hit; the small snare dots are ghost notes")
+    save(fig, "09-break")
+
+
+def fig_feel():
+    src = open(os.path.join(EX, "15_ghost_notes.mmm")).read()
+    last = "    (out, out)\n"
+    assert last in src
+    src = src.replace(last, "    (sx, sx)\n")
+    step = 60 / 100 / 4
+    bar = step * 16
+    d = render("feel", src, bar * 8)
+    fig, ax = panels(2, height=1.2, sharex=True)
+    ax = ax[:, 0]
+    for a, first_bar, color, title in (
+            (ax[0], 4, C1, "Part 2 of 15_ghost_notes.mmm: snare hits exactly on the grid"),
+            (ax[1], 6, C2, "Part 3: ghost notes 12 ms late, and each backbeat a flam (a quiet note, then the hit 25 ms after it)")):
+        seg = d[int(first_bar * bar * SR):int((first_bar + 1) * bar * SR), 0]
+        i = np.nonzero(seg)[0]
+        a.vlines(i / SR / step, 0, seg[i], color=color, lw=2)
+        a.plot(i / SR / step, seg[i], "o", color=color, ms=4)
+        a.set_ylim(0, 1.15)
+        a.set_xlim(-0.3, 16)
+        a.set_xticks(range(0, 17))
+        a.set_title(title)
+    ax[1].set_xlabel("16th-note steps of one bar")
+    save(fig, "09-feel")
+
+
+def fig_chop():
+    order, rolls, tune = (nums("17_chop.mmm", n) for n in ("order", "rolls", "tune"))
+    assert len(order) == len(rolls) == len(tune) == 64
+    x = np.arange(65)
+    fig, ax = panels(3, height=1.0, sharex=True, gridspec_kw={"height_ratios": [2.6, 1, 1]})
+    ax = ax[:, 0]
+    ax[0].plot(x, x, color=GRID, lw=2, label="the record played straight")
+    ax[0].plot(x, np.append(order, order[-1]), color=C1, lw=2, drawstyle="steps-post", label="order")
+    ax[0].set_yticks([0, 16, 32, 48, 64])
+    ax[0].set_ylim(-2, 66)
+    ax[0].set_title("17_chop.mmm: the position on the record that each step plays")
+    ax[0].legend(loc="upper left", fontsize=8.5, ncols=2)
+    ax[1].plot(x, np.append(rolls, rolls[-1]), color=C2, lw=2, drawstyle="steps-post")
+    ax[1].set_ylim(0.5, 3.5)
+    ax[1].set_yticks([1, 2, 3])
+    ax[1].set_title("rolls: strikes inside the step")
+    ax[2].plot(x, np.append(tune, tune[-1]), color=C3, lw=2, drawstyle="steps-post")
+    ax[2].set_ylim(-5.5, 8.5)
+    ax[2].set_yticks([-4, 0, 4, 8])
+    ax[2].set_title("tune: semitones")
+    ax[2].set_xlim(0, 64)
+    ax[2].set_xticks([0, 16, 32, 48, 64])
+    ax[2].set_xlabel("step of the four-bar phrase")
+    save(fig, "10-chop")
+
+
+def fig_chance():
+    src = open(os.path.join(EX, "18_chance.mmm")).read()
+    last = "    let out = dusty(break_loop(pos, tk, speed)) * 0.8\n    (out, out)\n"
+    assert last in src
+    src = src.replace(last, "    (step, pos, if (cut) 1 else 0, n)\n")
+    step = 15 / 165
+    d = render("chance", src, step * 64 * 4)
+    first = np.concatenate([[0], np.nonzero(np.diff(d[:, 0]))[0] + 1])
+    assert len(first) == 256, len(first)
+    pos, cut = d[first, 1].reshape(4, 64), d[first, 2].reshape(4, 64)
+    assert (pos[0] == pos[2]).all() and (pos[1] == pos[3]).all() and (pos[0] != pos[1]).any()
+    wild = nums("18_chance.mmm", "wild")
+    fig, ax = panels(3, height=1.25, sharex=True, gridspec_kw={"height_ratios": [1, 2, 2]})
+    ax = ax[:, 0]
+    ax[0].bar(np.arange(16) * 4 + 2, wild, width=3.6, color=GRID)
+    ax[0].set_ylim(0, 1.05)
+    ax[0].set_title("wild: the odds of a cut on each beat")
+    x = np.arange(65)
+    for a, row, title in ((ax[1], 0, "Phrases 1 and 3: position played on each step (cut slices marked)"),
+                          (ax[2], 1, "Phrases 2 and 4: other dice, same odds")):
+        a.plot(x, x, color=GRID, lw=2)
+        a.plot(x, np.append(pos[row], pos[row][-1]), color=C1, lw=2, drawstyle="steps-post")
+        i = np.nonzero(cut[row])[0]
+        a.plot(i + 0.5, pos[row][i], "o", color=C2, ms=3.5)
+        a.set_yticks([0, 16, 32, 48, 64])
+        a.set_ylim(-2, 66)
+        a.set_title(title)
+    ax[2].set_xlim(0, 64)
+    ax[2].set_xticks([0, 16, 32, 48, 64])
+    ax[2].set_xlabel("step of the four-bar phrase")
+    save(fig, "10-chance")
+
+
+def fig_glitch():
+    src = open(os.path.join(EX, "19_jungle.mmm")).read()
+    last = "    (tanh(out), tanh(out))\n"
+    assert last in src
+    src = src.replace(last, "    (drums, bus)\n")
+    glitch = nums("19_jungle.mmm", "glitch")
+    step = 15 / 165
+    d = render("glitch", src, step * 64)
+    fig, ax = panels(4, height=1.05)
+    ax = ax[:, 0]
+
+    def pair(a_in, a_out, s0, s1, what):
+        t = np.arange(int(s0 * step * SR), int(s1 * step * SR))
+        for a, ch, color in ((a_in, 0, C1), (a_out, 1, C2)):
+            a.plot(t / SR / step, d[t, ch], color=color, lw=0.6)
+            a.set_xlim(s0, s1)
+            a.set_ylim(-1.1, 1.1)
+            a.set_xticks(range(s0, s1 + 1))
+            on = [i for i in range(s0, s1) if glitch[i] > 0]
+            a.axvspan(on[0], on[-1] + 1, color=GRID, alpha=0.6, lw=0)
+        a_in.set_title(f"The drum bus going in (steps {s0} to {s1} of 19_jungle.mmm)")
+        a_out.set_title(what)
+
+    pair(ax[0], ax[1], 56, 64, "After stutter: the grey area repeats the 16th note before it twice, then the last half of that twice")
+    pair(ax[2], ax[3], 34, 42, "After rewind: in the grey area the sound runs backwards from where the area begins")
+    ax[3].set_xlabel("step")
+    save(fig, "10-glitch")
+
+
+def fig_flow_jungle():
+    flow("10-flow-jungle", {
+        "st": (0, 0, "step", "src"),
+        "ch": (1, 0, "chance", "box"),
+        "bl": (2, 0, "break_loop\n(pos, tk, speed)", "box"),
+        "du": (3, 0, "dusty", "box"),
+        "gl": (4, 0, "stutter\nrewind", "box"),
+        "mix": (5, 0, "+", "op"),
+        "glue": (6, 0, "glue", "box"),
+        "out": (7, 0, "out", "out"),
+        "bp": (4, 1, "bass pattern", "src"),
+        "sub": (5, 1, "sub", "box"),
+    }, [("st", "ch"), ("ch", "bl"), ("bl", "du"), ("du", "gl"), ("gl", "mix"), ("mix", "glue"), ("glue", "out"),
+        ("bp", "sub"), ("sub", "mix")], col=1.5,
+        note="Chopping changes what the break is asked to play. Glitches change the sound after it is played.")
+
+
 FIGURES = {
     "clock": fig_clock, "envelopes": fig_envelopes, "flow-voice": fig_flow_voice,
     "kick": fig_kick, "flow-kick": fig_flow_kick,
@@ -946,6 +1152,8 @@ FIGURES = {
     "ping": fig_ping_repeats, "flow-808": fig_flow_808,
     "lofi": fig_lofi, "flow-909": fig_flow_909,
     "fm": fig_fm, "sequencer": fig_sequencer, "pump": fig_pump, "flow-modern": fig_flow_modern,
+    "ghost": fig_ghost, "break": fig_break, "feel": fig_feel,
+    "chop": fig_chop, "chance": fig_chance, "glitch": fig_glitch, "flow-jungle": fig_flow_jungle,
 }
 
 

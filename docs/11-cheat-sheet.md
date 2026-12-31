@@ -1,10 +1,10 @@
-# 9. Cheat sheet
+# 11. Cheat sheet
 
 A summary of the building blocks, starting values for common drums, and a way of working when you design a sound of your own.
 
 ## The toolkit at a glance
 
-All of these are in `examples/drumlib.mmm`.
+All of these are in `examples/drumlib.mmm`, except the last five rows, which name their file.
 
 | Function | What it gives you | Introduced |
 |---|---|---|
@@ -24,8 +24,13 @@ All of these are in `examples/drumlib.mmm`.
 | `ping(x, freq, time)` | A resonator that rings when struck | Chapter 5 |
 | `crush(x, bits)`, `downsample(x, rate)` | Lo-fi | Chapter 6 |
 | `multimode(x, cutoff, q, mode)` | Low-, band- and high-pass in one | Chapter 8 |
+| `chance(x, p)`, `retrig(x, n, bpm)` (`modern.mmm`) | A hit that may not happen; a hit that happens `n` times | Chapter 8 |
+| `nudge(x, secs)`, `flam(x, gap)` (`breakkit.mmm`) | A hit moved late; a grace note before a hit | Chapter 9 |
+| `break_loop(pos, tk, speed)` (`breakkit.mmm`) | A four-bar break, played from any position at any speed | Chapter 9 |
+| `rnd(n)`, `pick(list, r)` (`jungle.mmm`) | Repeatable dice; a choice from a list | Chapter 10 |
+| `stutter(sig, hold, secs)`, `rewind(sig, on)` (`jungle.mmm`) | A loop of the last moment; the sound backwards | Chapter 10 |
 
-From mimium's own library the examples use `lowpass`, `highpass` and `bandpass` (`filter`), `white!()` and `noise()` (`noise`), and `pingpong_delay` (`delay`).
+From mimium's own library the examples use `lowpass`, `highpass` and `bandpass` (`filter`), `white!()` and `noise()` (`noise`), and `pingpong_delay` (`delay`). `delay` itself is built in.
 
 ## The shape of every voice
 
@@ -73,7 +78,8 @@ When a sound is wrong, the fix is usually one of these.
 | Dull, lost on small speakers | Add overdrive; raise the sweep's starting pitch |
 | Thin and fizzy | Low-pass the noise; lower the noise level; raise the tone's level |
 | Flat, lifeless | Give different frequency bands different decay times |
-| Mechanical | Vary velocity in the pattern; add swing; add probability |
+| Mechanical | Vary velocity in the pattern; add swing; add probability; let velocity change the tone; move some hits late |
+| A loop that wears out | Write four bars, not one; change the last bar; let chance cut it up within limits |
 
 ## Designing a voice of your own
 

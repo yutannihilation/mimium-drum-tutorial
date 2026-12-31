@@ -305,4 +305,4 @@ Because the level follower is slow, the very start of each kick gets through bef
 - Change the LFO rate to `7`. At that speed it stops being a slow sweep and becomes a flutter on every hat.
 - Change the delay time from `45 / bpm` to `30 / bpm` (two 16ths) or `60 / bpm` (a quarter note).
 
-Next: [the cheat sheet](09-cheat-sheet.md).
+Next: [a breakbeat and its ghost notes](09-breakbeat.md).

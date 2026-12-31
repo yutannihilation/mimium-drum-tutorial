@@ -1,0 +1,37 @@
+// 18 -- letting chance do the chopping, inside limits you set.
+use drumlib::*
+use breakkit::*
+use jungle::*
+use modern::retrig
+
+let bpm = 165
+
+// Places on the record where a cut may land. Each one is a kick or a snare.
+let starts = [0, 4, 10, 12, 36, 46, 50, 54, 58]
+// How likely a cut is, one number per beat of the four-bar phrase.
+let wild   = [0, 0, 0, 0.3,  0, 0.2, 0.5, 0.7,  0, 0, 0.3, 0.5,  0.3, 0.6, 0.9, 1]
+// What a cut may do besides jumping: repeat inside the step, change pitch.
+let sizes  = [1, 1, 1, 2, 2, 3]
+let tunes  = [0, 0, 0, -3, 3, 5]
+
+fn dsp(){
+    let step = step16(bpm, 0.5)
+    let i = step % 64
+
+    // One decision per 8th note. `key` names the decision: the same key
+    // always gives the same dice, so the phrase repeats.
+    let slice = floor(i / 2)
+    let take = floor(step / 64) % 2
+    let key = slice + take * 100
+
+    let cut = rnd(key) < wild[floor(i / 4)]
+    let from = if (cut) pick(starts, rnd(key + 1000)) else slice * 2
+    let pos = from + i % 2
+    let n = if (cut) pick(sizes, rnd(key + 2000)) else 1
+    let semis = if (cut) pick(tunes, rnd(key + 3000)) else 0
+
+    let tk = retrig(tick(step), n, bpm)
+    let speed = bpm / 137 * 2 ^ (semis / 12)
+    let out = dusty(break_loop(pos, tk, speed)) * 0.8
+    (out, out)
+}

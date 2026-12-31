@@ -1,0 +1,14 @@
+// 16 -- a four-bar breakbeat, played like a record.
+use drumlib::*
+use breakkit::*
+
+// The break was "recorded" at 137 BPM. Play it at any other tempo and the
+// record turns faster or slower, so every drum changes pitch and length.
+let bpm = 137
+let speed = bpm / 137
+
+fn dsp(){
+    let step = step16(bpm, 0.5)
+    let out = dusty(break_loop(step, tick(step), speed)) * 0.8
+    (out, out)
+}

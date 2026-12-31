@@ -1,0 +1,120 @@
+// breakkit.mmm -- a drum kit that behaves like a sampled breakbeat
+// (chapter 9). Every voice takes `speed`: 1 is the record at its own tempo,
+// 1.2 is the same record played 20% faster, so higher and shorter.
+use drumlib::*
+use filter::*
+use noise::*
+
+// The speed as it was when the drum was last struck, so that a drum that
+// is still ringing keeps its pitch. Before the first hit there is no such
+// moment, and the current speed stands in: a filter must never be asked
+// for 0 Hz. Nor for more than half the sample rate, so the speed stops at 3.
+fn held(speed:float, trig){
+    let s = latch(speed, trig)
+    min(if (s > 0) s else speed, 3)
+}
+
+// ---------------------------------------------------------------- kick ----
+// A small, dry kick: more knock than boom.
+pub fn brk_kick(x, speed){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let sp = held(speed, trig)
+    let t = since(trig) * sp
+    let freq = (62 + 120 * decay(t, 0.014)) * sp
+    let body = sine(phase(freq, trig)) * decay(t, 0.05)
+    let slap = lowpass(white!(), 2500 * sp, 0.7) * decay(t, 0.006)
+    overdrive(body + slap * 0.5, 1.5) * vel
+}
+
+// --------------------------------------------------------------- snare ----
+// How hard the drum is hit changes its tone, not only its level. A soft
+// hit is duller, shorter, and its pitch does not bend.
+pub fn brk_snare(x, speed){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let sp = held(speed, trig)
+    let t = since(trig) * sp
+    let hard = vel * vel
+    let bend = 1 + 0.3 * hard * decay(t, 0.01)
+    let head = sine(phase(205 * bend * sp, trig)) * decay(t, 0.06)
+             + sine(phase(338 * bend * sp, trig)) * decay(t, 0.035) * 0.6
+    let wires = highpass(white!(), 1500 * sp, 0.7) * decay(t, 0.04 + 0.08 * vel)
+    let mixed = head * 0.4 + wires * (0.3 + 0.3 * hard)
+    lowpass(mixed, min((3000 + 8000 * hard) * sp, 20000), 0.7) * vel
+}
+
+// ---------------------------------------------------------------- ride ----
+// A stick on a cymbal: a short bright tick and a quieter wash behind it.
+fn brass(speed){
+    metal6(263 * speed, 400 * speed, 431 * speed, 474 * speed, 587 * speed, 845 * speed)
+}
+
+pub fn brk_ride(x, speed){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let sp = held(speed, trig)
+    let t = since(trig) * sp
+    let metal = bandpass(brass(sp), 6200 * sp, 1.5)
+    highpass(metal, 4000 * sp, 0.7) * (decay(t, 0.012) + decay(t, 0.11) * 0.35) * vel
+}
+
+pub fn brk_crash(x, speed){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let sp = held(speed, trig)
+    let t = since(trig) * sp
+    let metal = highpass(brass(sp), 3000 * sp, 0.7)
+    let splash = highpass(white!(), 5000 * sp, 0.7)
+    (metal + splash * 0.5) * decay(t, 0.3) * vel
+}
+
+// ---------------------------------------------------------- the break ----
+// Four bars in the shape of one of the most sampled drum breaks. One row
+// is one bar of 16th notes. Bars 1 and 2 are the same, bar 3 moves its
+// second snare late, bar 4 leaves out the first kick and has an early crash.
+let kick_bars  = [1, 0, 0.9, 0,  0, 0, 0, 0,  0, 0, 1, 0.8,  0, 0, 0, 0,
+                  1, 0, 0.9, 0,  0, 0, 0, 0,  0, 0, 1, 0.8,  0, 0, 0, 0,
+                  1, 0, 0.9, 0,  0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0,
+                  0, 0, 1, 0.8,  0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0]
+let snare_bars = [0, 0, 0, 0,  1, 0, 0, 0.3,  0, 0.3, 0, 0,  1, 0, 0, 0.3,
+                  0, 0, 0, 0,  1, 0, 0, 0.3,  0, 0.3, 0, 0,  1, 0, 0, 0.3,
+                  0, 0, 0, 0,  1, 0, 0, 0.3,  0, 0.3, 0, 0,  0, 0, 1, 0,
+                  0, 0.3, 0, 0,  0, 0, 1, 0,  0, 0.3, 0, 0,  0, 0, 1, 0]
+let ride_bars  = [1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,
+                  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,
+                  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0.6, 0,
+                  1, 0, 0.6, 0,  1, 0, 0.6, 0,  1, 0, 0, 0,  1, 0, 0.6, 0]
+let crash_bars = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+                  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+                  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+                  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0]
+
+// The break as a record: whatever is written at position `pos` (0 to 63,
+// wrapping) is struck when `tk` fires. `speed` is how fast the record turns.
+pub fn break_loop(pos, tk, speed){
+    let k = brk_kick(hit(kick_bars, pos, tk), speed)
+    let s = brk_snare(hit(snare_bars, pos, tk), speed)
+    let r = brk_ride(hit(ride_bars, pos, tk), speed)
+    let c = brk_crash(hit(crash_bars, pos, tk), speed)
+    k * 0.8 + s * 0.7 + r * 0.25 + c * 0.3
+}
+
+// One microphone, one tape, one old sampler: squeeze the whole kit
+// together and store it in 12 bits.
+pub fn dusty(sig){
+    crush(overdrive(sig, 2), 12)
+}
+
+// ------------------------------------------------- between the steps ----
+
+// Moves a hit later by `secs` (at most one second, at least one sample).
+pub fn nudge(x, secs){
+    delay(48000, x, max(round(secs * samplerate), 1))
+}
+
+// A flam: a quiet grace note where the hit was written, and the hit itself
+// `gap` seconds behind it.
+pub fn flam(x, gap){
+    x * 0.3 + nudge(x, gap)
+}

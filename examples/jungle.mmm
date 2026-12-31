@@ -1,0 +1,44 @@
+// jungle.mmm -- tools for cutting a break up (chapter 10).
+use drumlib::*
+use math::*
+
+// ------------------------------------------------------------ chance ----
+
+// A random-looking number between 0 and 1 that depends only on `n`.
+// Ask twice with the same `n` and you get the same answer.
+pub fn rnd(n){
+    let v = sin(n * 12.9898 + 4.1) * 43758.5453
+    v - floor(v)
+}
+
+// Chooses one entry of `list` with a number `r` between 0 and 1.
+pub fn pick(list:[float], r){
+    list[floor(r * len(list))]
+}
+
+// ------------------------------------------------------------ glitch ----
+
+// While `hold` is on, the last `secs` seconds of sound go round and round.
+// `self` is already one sample old, which is why the delay is one shorter.
+pub fn stutter(sig:float, hold, secs){
+    let past = delay(48000, self, secs * samplerate - 1)
+    if (hold) past else sig
+}
+
+// While `on` is on, the sound runs backwards from the moment it came on
+// (for half a second at most).
+pub fn rewind(sig, on){
+    let back = min(max(round(since(on > mem(on)) * samplerate) * 2, 1), 47999)
+    let past = delay(48000, sig, back)
+    if (on) past else sig
+}
+
+// -------------------------------------------------------------- bass ----
+// A sine wave low enough to feel. The phase never restarts, so a new note
+// bends away from the old one without a click.
+pub fn sub(x, freq:float, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let level = lp1(decay(since(trig), time) * vel, 60)
+    overdrive(sine(phase(latch(freq, trig), 0)) * level, 1.5)
+}
