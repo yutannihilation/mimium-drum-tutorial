@@ -1,0 +1,12 @@
+# Preview the site with `uv run zensical serve`.
+[project]
+site_name = "Designing drum sounds with mimium"
+
+# Set this to the published address. Until then the 404 page has no styling
+# and the sitemap is empty.
+# site_url = "https://<owner>.github.io/<repo>/"
+
+# Zensical cannot use the repository root as its source, so web/ holds symlinks
+# to README.md and docs/. It follows them only into watched paths.
+docs_dir = "web"
+watch = ["README.md", "docs"]

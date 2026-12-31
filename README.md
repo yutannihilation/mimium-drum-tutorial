@@ -51,9 +51,9 @@ Everything lives flat in `examples/`, because mimium finds your own modules next
 
 - **Numbered files** (`01_tick.mmm` to `14_modern_kit.mmm`) are the ones you run. Several of them play a sound in stages, one bar per stage, so you can hear what each step adds.
 - **Module files** hold the finished pieces:
-  - `drumlib.mmm`: the toolkit (clock, envelopes, oscillators, resonator, filters)
-  - `basickit.mmm`: the voices from chapters 2 to 4
-  - `tr808.mmm`, `tr909.mmm`, `tr606.mmm`, `modern.mmm`: one module per machine
+    - `drumlib.mmm`: the toolkit (clock, envelopes, oscillators, resonator, filters)
+    - `basickit.mmm`: the voices from chapters 2 to 4
+    - `tr808.mmm`, `tr909.mmm`, `tr606.mmm`, `modern.mmm`: one module per machine
 
 Every code block in the chapters is copied from one of these files, so what you read is what runs.
 
