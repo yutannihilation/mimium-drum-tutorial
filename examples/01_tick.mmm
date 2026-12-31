@@ -1,0 +1,8 @@
+// 01 -- a clock you can hear: one click per 16th note.
+use drumlib::*
+
+fn dsp(){
+    let step = step16(120, 0.5)
+    let click = tick(step) * 0.5
+    (click, click)
+}

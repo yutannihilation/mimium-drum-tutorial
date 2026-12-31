@@ -1,0 +1,130 @@
+// tr808.mmm -- voices in the style of the Roland TR-808 (chapter 5).
+// Recipes built from published circuit analyses, not component-level models.
+// Every voice takes a hit pulse `x`: 0 = nothing, otherwise the velocity.
+// Around 0.6 is a normal hit and 1.0 an accented one.
+use drumlib::*
+use filter::*
+use noise::*
+
+// ----------------------------------------------------------- bass drum ----
+// tone: 0..1, how much of the click gets through
+// time: decay in seconds (0.05 is tight, 0.8 is the long boom)
+pub fn bd808(x, tone, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let level = vel * decay(t, time)
+    // The resonator sits more than an octave high for the first 6 ms,
+    // then settles. While it is loud it stays a little sharp: the "sigh".
+    let freq = 49.5 * (1 + 1.3 * pulse(t, 0.006) + 0.12 * level)
+    let ring = ping(x, freq, time)
+    let click = pulse(t, 0.001) * vel * 0.3
+    lp1(ring + click, 300 + tone * 5000) * 0.9
+}
+
+// ---------------------------------------------------------- snare drum ----
+// tone:   0..1, balance from the low resonator to the high one
+// snappy: 0..1, amount of noise
+pub fn sd808(x, tone, snappy){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let low = ping(x, 238, 0.045)
+    let high = ping(x, 476, 0.025)
+    let shell = low * (1 - tone * 0.6) + high * (0.4 + tone * 0.6)
+    let wires = highpass(white!(), 2200, 0.7) * decay(t, 0.075) * vel
+    shell * 0.6 + lowpass(wires, 7000, 0.7) * snappy * 0.5
+}
+
+// ------------------------------------------------------ toms and congas ----
+// freq: 90 / 135 / 185 for the toms, 185 / 250 / 400 for the congas
+// time: decay in seconds
+// air:  0..1, the noisy tail that toms have and congas do not
+pub fn tom808(x, freq, time, air){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let ring = ping(x, freq * (1 + 0.35 * decay(t, 0.025)), time)
+    let tail = lowpass(white!(), freq * 4, 0.7) * decay(t, time * 1.3) * vel
+    ring * 0.8 + tail * air * 0.25
+}
+
+// ---------------------------------------------------- rim shot, claves ----
+pub fn rs808(x){
+    let ring = ping(x, 455, 0.008) + ping(x, 1667, 0.006)
+    overdrive(hp1(ring, 500), 2) * 0.6
+}
+
+pub fn cl808(x){
+    ping(x, 2500, 0.018) * 0.7
+}
+
+// ----------------------------------------------------------- hand clap ----
+pub fn cp808(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let saw = if (t < 0.03) 1 - (t % 0.01) / 0.01 else 0
+    let reverb = if (t < 0.03) 0 else decay(t - 0.03, 0.09)
+    bandpass(white!(), 1000, 2) * (saw + reverb * 0.6) * vel * 0.7
+}
+
+// ------------------------------------------------------------- maracas ----
+pub fn ma808(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    highpass(white!(), 6000, 0.7) * ramp(t, 0.012) * decay(t, 0.012) * vel * 1.5
+}
+
+// -------------------------------------------------- the metallic voices ----
+// Six square waves at the frequencies of the 808's oscillator bank.
+fn bank808(){
+    metal6(205.3, 304.4, 369.6, 522.7, 540, 800)
+}
+
+// The two band-pass filters that turn the bank into "metal".
+fn low_band(){
+    bandpass(bank808(), 3440, 3) * 1.5
+}
+
+fn high_band(){
+    bandpass(bank808(), 7100, 3) * 1.5
+}
+
+pub fn ch808(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    highpass(high_band() * decay(since(trig), 0.022), 6000, 0.7) * vel
+}
+
+// time:  decay in seconds
+// choke: the closed hat's hit pulse, which shuts the open hat
+pub fn oh808(x, choke, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let t_closed = since(choke > 0)
+    let shut = if (t_closed < t) decay(t_closed, 0.006) else 1
+    highpass(high_band() * decay(t, time) * shut, 6000, 0.7) * vel
+}
+
+// tone: 0..1, from dark and gongy to thin and bright
+// time: decay of the low band in seconds
+pub fn cy808(x, tone, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let body = highpass(low_band() * decay(t, time), 2500, 0.7)
+    let shimmer = highpass(high_band() * (decay(t, 0.05) + 0.4 * decay(t, time * 0.6)), 6000, 0.7)
+    (body * (1 - tone) + shimmer * (0.5 + tone)) * vel
+}
+
+pub fn cb808(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let pair = (square(phase(540, 0)) + square(phase(800, 0))) / 2
+    let env = 0.7 * decay(t, 0.012) + 0.3 * decay(t, 0.11)
+    bandpass(pair, 2640, 2) * env * vel * 0.4
+}

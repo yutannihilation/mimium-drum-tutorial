@@ -1,0 +1,19 @@
+// 03 -- a pattern with velocities, and swing.
+use drumlib::*
+
+// One bar of 16th notes. 0 is a rest, anything else is how hard to hit.
+let pattern = [1, 0, 0, 0.4,  0, 0, 1, 0,  0, 0.4, 1, 0,  0, 0, 0.7, 0.4]
+
+fn thump(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    sine(phase(60, trig)) * decay(t, 0.15) * vel
+}
+
+fn dsp(){
+    let step = step16(110, 0.62)
+    let x = hit(pattern, step, tick(step))
+    let out = thump(x) * 0.8
+    (out, out)
+}

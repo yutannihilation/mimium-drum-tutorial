@@ -1,0 +1,18 @@
+// 13 -- FM in one voice: the same knock, re-coloured on every step.
+use drumlib::*
+use modern::*
+
+let notes  = [1, 0, 1, 1,  0, 1, 0, 1,  1, 0, 1, 0,  1, 1, 0, 1]
+// Parameter locks: one value per step for each knob.
+let ratios = [1, 1, 2, 2,  3, 3, 1.41, 1.41,  2.76, 2.76, 3.5, 3.5,  1, 2, 3, 7.1]
+let colors = [0, 0, 0.2, 0.4,  0.6, 0.8, 0.3, 0.6,  0.3, 0.6, 0.5, 1,  1, 1, 1, 1]
+
+fn dsp(){
+    let step = step16(100, 0.5)
+    let x = hit(notes, step, tick(step))
+    let trig = x > 0
+    let ratio = latch(ratios[step % 16], trig)
+    let color = latch(colors[step % 16], trig)
+    let out = fm_perc(x, 220, ratio, color, 0.2) * 0.7
+    (out, out)
+}

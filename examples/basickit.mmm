@@ -1,0 +1,75 @@
+// basickit.mmm -- the finished voices from chapters 2 to 4.
+// Each voice takes a hit pulse `x` (0 = nothing, otherwise the velocity)
+// followed by the knobs you would expect on a front panel.
+use drumlib::*
+use filter::*
+use noise::*
+
+// ---------------------------------------------------------------- kick ----
+// tune:  resting pitch in Hz
+// sweep: how far above `tune` the pitch starts, in Hz
+// time:  how long the body rings, in seconds
+// click: 0..1, amount of beater noise
+pub fn kick(x, tune, sweep, time, click){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let freq = tune + sweep * decay(t, 0.03)
+    let body = sine(phase(freq, trig)) * decay(t, time)
+    let beater = hp1(white!(), 1500) * decay(t, 0.004) * click
+    overdrive(body + beater, 1.5) * 0.9 * vel
+}
+
+// --------------------------------------------------------------- snare ----
+// tune:   pitch of the drum head in Hz
+// snappy: 0..1, how much snare-wire noise
+// time:   how long the wires rattle, in seconds
+pub fn snare(x, tune, snappy, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let bend = 1 + 0.4 * decay(t, 0.008)
+    let head = sine(phase(tune * bend, trig)) * decay(t, 0.07)
+             + sine(phase(tune * 1.83 * bend, trig)) * decay(t, 0.04) * 0.5
+    let hiss = lowpass(highpass(white!(), 1800, 0.8), 8500, 0.7)
+    let wires = hiss * decay(t, time)
+    (head * 0.45 + wires * snappy * 0.55) * vel
+}
+
+// ---------------------------------------------------------------- clap ----
+// time: length of the room tail, in seconds
+pub fn clap(x, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let hands = if (t < 0.033) decay(t % 0.011, 0.004) else 0
+    let room = if (t < 0.033) 0 else decay(t - 0.033, time)
+    let body = bandpass(white!(), 1300, 1.6)
+    body * (hands + room * 0.7) * vel
+}
+
+// ---------------------------------------------------------------- hats ----
+// The shared metallic source: six square waves with no simple ratios,
+// with everything below the cymbal range filtered away.
+fn sizzle(){
+    let metal = metal6(263, 400, 431, 474, 587, 845)
+    highpass(bandpass(metal, 8000, 1.2), 7000, 0.7) * 3
+}
+
+// time: decay in seconds. Around 0.03 for a closed hat.
+pub fn closed_hat(x, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    sizzle() * decay(since(trig), time) * vel
+}
+
+// An open hat rings for `time` seconds unless a closed hat (`choke`,
+// the closed hat's hit pulse) arrives and shuts it.
+pub fn open_hat(x, choke, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let t_closed = since(choke > 0)
+    let shut = if (t_closed < t) decay(t_closed, 0.006) else 1
+    sizzle() * decay(t, time) * shut * vel
+}

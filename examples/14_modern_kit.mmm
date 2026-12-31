@@ -1,0 +1,54 @@
+// 14 -- a modern digital kit: FM voices, per-track effects, parameter locks,
+// probability, retrigs, a delay send and a master bus that pumps.
+use drumlib::*
+use modern::*
+use delay::pingpong_delay
+
+let bpm = 132
+
+let kick_pat   = [1, 0, 0, 0,  1, 0, 0, 0.6,  1, 0, 0, 0,  1, 0, 0.6, 0]
+let kick_tune  = [45, 45, 45, 45,  45, 45, 45, 60,  45, 45, 45, 45,  45, 45, 68, 45]
+let snare_pat  = [0, 0, 0, 0,  1, 0, 0, 0.4,  0, 0.4, 0, 0,  1, 0, 0.4, 0.4]
+let snare_odds = [1, 1, 1, 1,  1, 1, 1, 0.5,  1, 0.3, 1, 1,  1, 1, 0.5, 0.5]
+let hat_pat    = [0.5, 0.5, 1, 0.5,  0.5, 0.5, 1, 0.5,  0.5, 0.5, 1, 0.5,  0.5, 0.5, 1, 0.5]
+let hat_rolls  = [1, 1, 1, 1,  1, 1, 1, 2,  1, 1, 1, 1,  1, 1, 1, 4]
+let perc_pat   = [0, 0, 0, 1,  0, 0, 1, 0,  0, 1, 0, 0,  1, 0, 0, 1]
+let perc_note  = [330, 330, 330, 330,  330, 330, 440, 440,  440, 262, 262, 262,  392, 392, 392, 660]
+
+fn dsp(){
+    let step = step16(bpm, 0.5)
+    let tk = tick(step)
+    let i = step % 16
+
+    // Kick: its pitch is locked per step, then it goes through the track
+    // effects with the filter envelope opening on every hit.
+    let kx = hit(kick_pat, step, tk)
+    let kick_dry = fm_kick(kx, latch(kick_tune[i], kx > 0), 0.6, 0.5, 0.28)
+    let kick = track_fx(kick_dry, since(kx > 0), 1.5, 180, 4000, 0, 48000)
+
+    // Snare: the ghost notes only happen some of the time.
+    let sx = chance(hit(snare_pat, step, tk), snare_odds[i])
+    let snare = fm_snare(sx, 190, 0.6, 0.14)
+
+    // Hats: some steps roll, and a slow LFO moves the colour.
+    let hx = retrig(hit(hat_pat, step, tk), hat_rolls[i], bpm)
+    let lfo = sine(phase(0.2, 0)) * 0.5 + 0.5
+    let hat = fm_metal(hx, 900, 0.3 + lfo * 0.6, 0.04)
+
+    // Perc: a melody made of pitch locks, band-passed and played back
+    // at a low sample rate.
+    let px = hit(perc_pat, step, tk)
+    let perc_dry = fm_perc(px, latch(perc_note[i], px > 0), 3.37, 0.5, 0.18)
+    let perc = track_fx(perc_dry, since(px > 0), 1.5, 700, 3000, 0.5, 9000)
+
+    // The perc track feeds a ping-pong delay timed to three 16th notes.
+    let (echo_l, echo_r) = pingpong_delay((perc * 0.5, 0), 45 / bpm, 0.45, 1, 1)
+
+    // Mixer, then the master bus: overdrive into a compressor.
+    let centre = kick * 1.1 + snare * 0.6
+    let left = centre + hat * 0.2 + perc * 0.3 + echo_l * 0.4
+    let right = centre + hat * 0.3 + perc * 0.2 + echo_r * 0.4
+    let bus_l = glue(overdrive(left, 1.5), 0.25, 0.7)
+    let bus_r = glue(overdrive(right, 1.5), 0.25, 0.7)
+    (tanh(bus_l), tanh(bus_r))
+}

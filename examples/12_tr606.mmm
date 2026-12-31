@@ -1,0 +1,25 @@
+// 12 -- a 606-style kit: dry, quick and busy.
+use drumlib::*
+use tr606::*
+
+let bd = [1, 0, 0, 0.6,  0, 0, 1, 0,  0, 0.6, 1, 0,  0, 0, 0.6, 0]
+let sd = [0, 0, 0, 0,  1, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0.6]
+let ch = [0.6, 0.6, 1, 0.6,  0.6, 0.6, 0, 0.6,  0.6, 0.6, 1, 0.6,  0.6, 0.6, 1, 0.6]
+let oh = [0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0,  0, 0, 1, 0]
+let lt = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 1,  0, 0, 0, 0]
+let ht = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0.6, 0, 0,  0, 0, 0, 0]
+let cy = [1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+          0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0]
+
+fn dsp(){
+    let step = step16(132, 0.5)
+    let tk = tick(step)
+    let closed = hit(ch, step, tk)
+    let drums = bd606(hit(bd, step, tk)) * 0.9 + sd606(hit(sd, step, tk)) * 0.7
+              + tom606(hit(lt, step, tk), 120) * 0.6 + tom606(hit(ht, step, tk), 180) * 0.6
+    let metal = ch606(closed) * 0.35 + oh606(hit(oh, step, tk), closed) * 0.35
+              + cy606(hit(cy, step, tk)) * 0.4
+    let left = tanh(drums + metal * 0.8)
+    let right = tanh(drums + metal)
+    (left, right)
+}

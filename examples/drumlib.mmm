@@ -1,0 +1,164 @@
+// drumlib.mmm -- the small toolkit this tutorial builds up, chapter by chapter.
+// Every example pulls it in with `use drumlib::*`.
+use math::*
+
+// ---------------------------------------------------------------- time ----
+
+// Counts 16th notes from the moment the program starts: 0, 1, 2, ...
+// swing = 0.5 is straight. Larger values push every second 16th late
+// (0.66 is a triplet shuffle).
+pub fn step16(bpm, swing){
+    let pos = now * bpm * 2 / (60 * samplerate)
+    let pair = floor(pos)
+    let late = if (pos - pair >= swing) 1 else 0
+    pair * 2 + late
+}
+
+// 1 for exactly one sample each time `step` moves on, 0 otherwise.
+// The +1 makes the very first sample count as a new step too.
+pub fn tick(step){
+    let s = step + 1
+    s != mem(s)
+}
+
+// Looks up the pattern at this step. The result is a one-sample pulse
+// whose height is the velocity written in the pattern (0 = rest).
+pub fn hit(pattern:[float], step, tk){
+    if (tk) pattern[step % len(pattern)] else 0
+}
+
+// Holds on to `x` as it was at the last trigger.
+pub fn latch(x:float, trig){
+    if (trig) x else self
+}
+
+fn count_since(trig){
+    if (trig) 1 else if (self > 0) self + 1 else 0
+}
+
+// Seconds since the last trigger. Before the first trigger it returns a
+// very long time, so every envelope built on it starts out silent.
+pub fn since(trig){
+    let n = count_since(trig)
+    if (n > 0) { (n - 1) / samplerate } else { 1000 }
+}
+
+// ----------------------------------------------------------- envelopes ----
+// All of these are plain functions of t, the time since the trigger.
+
+// Exponential fall from 1. After `time` seconds it is at 37%,
+// after about 7 * time it is inaudible (-60 dB).
+pub fn decay(t, time){
+    exp(-t / time)
+}
+
+// Straight rise from 0 to 1 over `time` seconds, then stays at 1.
+pub fn ramp(t, time){
+    min(t / time, 1)
+}
+
+// 1 for the first `time` seconds, then 0.
+pub fn pulse(t, time){
+    if (t < time) 1 else 0
+}
+
+// --------------------------------------------------------- oscillators ----
+
+// A phase that runs from 0 to 1 `freq` times per second and jumps back
+// to 0 on a trigger. Pass 0 as the trigger for a free-running phase.
+pub fn phase(freq, trig){
+    if (trig) 0 else (self + freq / samplerate) % 1
+}
+
+pub fn sine(ph){
+    sin(ph * 2 * PI())
+}
+
+pub fn square(ph){
+    if (ph < 0.5) 1 else -1
+}
+
+// ------------------------------------------------------------- shaping ----
+
+// Soft clipping. amount = 1 is gentle, 5 is fuzzy. An input within -1..1
+// stays within -1..1, and a full-scale input still reaches full scale.
+pub fn overdrive(x, amount){
+    tanh(x * amount) / tanh(amount)
+}
+
+// One-pole low-pass and high-pass (6 dB per octave): cheap tone controls.
+pub fn lp1(x, cutoff){
+    let a = exp(-2 * PI() * cutoff / samplerate)
+    x * (1 - a) + self * a
+}
+
+pub fn hp1(x, cutoff){
+    x - lp1(x, cutoff)
+}
+
+// Chapter 6. The two halves of an early digital sound: few bits and a slow
+// sample clock. `bits` = 6 uses 63 of the 64 codes, so that zero stays zero.
+// `rate` is the clock in Hz.
+pub fn crush(x, bits){
+    let top = 2 ^ (bits - 1) - 1
+    round(min(max(x, -1), 1) * top) / top
+}
+
+pub fn downsample(x:float, rate){
+    let ph = phase(rate, 0)
+    latch(x, ph < mem(ph) || rate >= samplerate)
+}
+
+// ----------------------------------------------------------- resonator ----
+// Chapter 5. A point spinning around a circle `freq` times per second while
+// spiralling inwards. Feed it a pulse and it rings like a struck object.
+
+fn spin(x, freq, time){
+    let (re, im) = self
+    let w = 2 * PI() * freq / samplerate
+    let r = exp(-1 / (time * samplerate))
+    let c = cos(w) * r
+    let s = sin(w) * r
+    (re * c - im * s + x, re * s + im * c)
+}
+
+// A decaying sine started by the pulse `x`. `time` works like in `decay`.
+pub fn ping(x, freq, time){
+    let (re, im) = spin(x, freq, time)
+    im
+}
+
+// ---------------------------------------------------------- metal bank ----
+// Chapter 4. Six free-running square waves, the raw material of analog
+// hi-hats and cymbals.
+
+pub fn metal6(f1, f2, f3, f4, f5, f6){
+    let a = square(phase(f1, 0)) + square(phase(f2, 0)) + square(phase(f3, 0))
+    let b = square(phase(f4, 0)) + square(phase(f5, 0)) + square(phase(f6, 0))
+    (a + b) / 6
+}
+
+// ------------------------------------------------- state variable filter ----
+// Chapter 8. One filter, three outputs. `mode` fades from low-pass (0)
+// through band-pass (0.5) to high-pass (1).
+
+fn svf_core(x, cutoff, q){
+    let (s1, s2, low, band, high) = self
+    let g = tan(PI() * min(cutoff, samplerate * 0.45) / samplerate)
+    let k = 1 / q
+    let a1 = 1 / (1 + g * (g + k))
+    let a2 = g * a1
+    let a3 = g * a2
+    let v3 = x - s2
+    let v1 = a1 * s1 + a2 * v3
+    let v2 = s2 + a2 * s1 + a3 * v3
+    (2 * v1 - s1, 2 * v2 - s2, v2, v1, x - k * v1 - v2)
+}
+
+pub fn multimode(x, cutoff, q, mode){
+    let (s1, s2, low, band, high) = svf_core(x, cutoff, q)
+    let lo_amt = max(1 - mode * 2, 0)
+    let hi_amt = max(mode * 2 - 1, 0)
+    let bp_amt = 1 - lo_amt - hi_amt
+    low * lo_amt + band * bp_amt + high * hi_amt
+}

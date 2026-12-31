@@ -1,0 +1,25 @@
+// 06 -- a hand clap is many hands, not quite together.
+// Bar 1 is one burst of noise, bar 2 the finished clap.
+use drumlib::*
+use basickit::*
+use filter::*
+use noise::*
+
+let pattern = [0, 0, 0, 0,  1, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0.5]
+
+// One pair of hands: a single burst of band-passed noise.
+fn clap_single(x){
+    let t = since(x > 0)
+    bandpass(white!(), 1300, 1.6) * decay(t, 0.02)
+}
+
+fn dsp(){
+    let step = step16(100, 0.5)
+    let x = hit(pattern, step, tick(step))
+    let bar = floor(step / 16) % 2
+    let a = clap_single(x)
+    let b = clap(x, 0.09)
+    let pick = if (bar == 0) a else b
+    let out = pick * 1.2
+    (out, out)
+}

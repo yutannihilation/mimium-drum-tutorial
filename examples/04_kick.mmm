@@ -1,0 +1,33 @@
+// 04 -- building a kick drum in three stages. Each bar plays the next stage:
+// bar 1 a plain thump, bar 2 with a pitch sweep, bar 3 the finished kick.
+use drumlib::*
+use basickit::*
+
+let pattern = [1, 0, 0, 0,  1, 0, 0, 0,  1, 0, 0, 0,  1, 0, 0.6, 0]
+
+// Stage 1: a low sine wave with a volume envelope.
+fn kick_thump(x){
+    let trig = x > 0
+    let t = since(trig)
+    sine(phase(50, trig)) * decay(t, 0.2)
+}
+
+// Stage 2: the pitch starts high and falls to its resting note.
+fn kick_sweep(x){
+    let trig = x > 0
+    let t = since(trig)
+    let freq = 50 + 180 * decay(t, 0.03)
+    sine(phase(freq, trig)) * decay(t, 0.2)
+}
+
+fn dsp(){
+    let step = step16(120, 0.5)
+    let x = hit(pattern, step, tick(step))
+    let bar = floor(step / 16) % 3
+    let a = kick_thump(x)
+    let b = kick_sweep(x)
+    let c = kick(x, 50, 180, 0.2, 0.5)
+    let pick = if (bar == 0) a else if (bar == 1) b else c
+    let out = pick * 0.8
+    (out, out)
+}

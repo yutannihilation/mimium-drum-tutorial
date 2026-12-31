@@ -1,0 +1,39 @@
+// 10 -- an 808-style kit. Two bars: the second adds toms and congas.
+use drumlib::*
+use tr808::*
+
+// 0.6 is a normal hit, 1.0 an accented one.
+let bd = [1, 0, 0, 0,  0, 0, 0.6, 0,  0, 0, 1, 0,  0, 0.6, 0, 0]
+let sd = [0, 0, 0, 0,  1, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0]
+let cp = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0.6, 0, 0, 0]
+let ch = [0.6, 0, 1, 0,  0.6, 0, 1, 0.6,  0.6, 0, 1, 0,  0.6, 0, 0, 0.6]
+let oh = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 1, 0]
+let cb = [0, 0, 0, 0.6,  0, 0, 0.6, 0,  0, 0.6, 0, 0,  0.6, 0, 0, 0]
+let ma = [0.4, 0.3, 0.6, 0.3,  0.4, 0.3, 0.6, 0.3,  0.4, 0.3, 0.6, 0.3,  0.4, 0.3, 0.6, 0.3]
+let cl = [0, 0, 0.6, 0,  0, 0, 0, 0,  0, 0.6, 0, 0,  0, 0, 0, 0]
+let cy = [1, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+          0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0]
+let lt = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+          0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0.6, 1]
+let mt = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+          0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0.6, 1, 0, 0]
+let hc = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,
+          0, 0, 0.6, 0,  0, 0.6, 0, 0,  0.6, 0, 0, 0,  0, 0, 0, 0]
+
+fn dsp(){
+    let step = step16(96, 0.5)
+    let tk = tick(step)
+    let closed = hit(ch, step, tk)
+    let low = bd808(hit(bd, step, tk), 0.4, 0.45) * 0.9
+            + tom808(hit(lt, step, tk), 90, 0.25, 1) * 0.6
+            + tom808(hit(mt, step, tk), 135, 0.2, 1) * 0.6
+    let mid = sd808(hit(sd, step, tk), 0.5, 0.7) * 0.7
+            + cp808(hit(cp, step, tk)) * 0.9
+            + tom808(hit(hc, step, tk), 400, 0.09, 0) * 0.4
+    let metal = ch808(closed) * 0.4 + oh808(hit(oh, step, tk), closed, 0.35) * 0.4
+    let extras = cb808(hit(cb, step, tk)) * 0.5 + cl808(hit(cl, step, tk)) * 0.3
+    let air = ma808(hit(ma, step, tk)) * 0.25 + cy808(hit(cy, step, tk), 0.5, 0.9) * 0.4
+    let left = tanh(low + mid + metal * 0.7 + extras + air * 0.6)
+    let right = tanh(low + mid + metal + extras * 0.6 + air)
+    (left, right)
+}

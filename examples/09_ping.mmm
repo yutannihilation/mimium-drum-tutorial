@@ -1,0 +1,18 @@
+// 09 -- one resonator, many drums. A pulse goes in, a decaying sine
+// comes out. Each bar changes only the two numbers given to `ping`.
+use drumlib::*
+
+let pattern = [1, 0, 0, 0,  1, 0, 0.5, 0,  1, 0, 0, 0.5,  1, 0.5, 0.5, 0.5]
+
+fn dsp(){
+    let step = step16(100, 0.5)
+    let x = hit(pattern, step, tick(step))
+    let bar = floor(step / 16) % 4
+    let boom = ping(x, 50, 0.4)
+    let tom = ping(x, 135, 0.12)
+    let conga = ping(x, 400, 0.06)
+    let clave = ping(x, 2500, 0.018)
+    let pick = if (bar == 0) boom else if (bar == 1) tom else if (bar == 2) conga else clave
+    let out = tanh(pick * 0.8)
+    (out, out)
+}

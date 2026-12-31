@@ -1,0 +1,87 @@
+// tr909.mmm -- voices in the style of the Roland TR-909 (chapter 6).
+// The drums are recipes that follow the 909's block diagrams. The hats are
+// an impression: the real machine plays 6-bit samples of real cymbals.
+use drumlib::*
+use filter::*
+use noise::*
+
+// ----------------------------------------------------------- bass drum ----
+// tune:   0..1, how long the pitch takes to fall
+// attack: 0..1, level of the click
+// time:   decay in seconds
+pub fn bd909(x, tune, attack, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let freq = 48 + 240 * decay(t, 0.012 + tune * 0.05)
+    // A near-sine with a little of the shaper's edge left on it.
+    let body = overdrive(sine(phase(freq, trig)), 1.8) * decay(t, time)
+    let snap = (lp1(white!(), 4000) * 0.6 + pulse(t, 0.0005)) * decay(t, 0.005)
+    (body * 0.8 + snap * attack * 0.3) * vel
+}
+
+// ---------------------------------------------------------- snare drum ----
+// tune:   pitch of the lower oscillator in Hz (around 180)
+// tone:   0..1, how long the bright noise lasts
+// snappy: 0..1, level of the noise
+pub fn sd909(x, tune, tone, snappy){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let bend = 1 + 0.6 * decay(t, 0.01)
+    let low = overdrive(sine(phase(tune * bend, trig)), 1.5) * decay(t, 0.06)
+    let high = overdrive(sine(phase(tune * 1.83 * bend, trig)), 1.5) * decay(t, 0.035)
+    // One noise source, two bands, two envelopes.
+    let noise = lowpass(white!(), 7500, 0.7)
+    let dull = noise * decay(t, 0.03)
+    let bright = highpass(noise, 2800, 0.7) * decay(t, 0.05 + tone * 0.12)
+    ((low + high * 0.6) * 0.4 + (dull * 0.3 + bright * 0.7) * snappy * 0.65) * vel
+}
+
+// ----------------------------------------------------------------- tom ----
+// freq: resting pitch in Hz, time: decay in seconds
+pub fn tom909(x, freq, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let f = freq * (1 + 0.9 * decay(t, 0.03))
+    let body = overdrive(sine(phase(f, trig)), 1.5) * decay(t, time)
+    let stick = lp1(white!(), 3000) * decay(t, 0.008) * 0.3
+    (body * 0.8 + stick) * vel
+}
+
+// ----------------------------------------------------------- hand clap ----
+pub fn cp909(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let saw = if (t < 0.036) 1 - (t % 0.009) / 0.009 else 0
+    let reverb = if (t < 0.036) 0 else decay(t - 0.036, 0.11)
+    let noise = white!()
+    let body = bandpass(noise, 1100, 1.5) + highpass(noise, 4000, 0.7) * 0.2
+    body * (saw + reverb * 0.5) * vel * 0.6
+}
+
+// ---------------------------------------------------------------- hats ----
+// A dense, cymbal-like source, then squeezed through a 6-bit converter
+// running at `rate` Hz. Lowering `rate` makes the hat darker and dirtier.
+fn cymbal909(rate){
+    let metal = metal6(317, 465, 543, 692, 795, 1040)
+    let source = highpass(metal + white!() * 0.5, 5000, 0.7)
+    crush(downsample(source, rate), 6)
+}
+
+pub fn ch909(x, rate){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    lp1(cymbal909(rate) * decay(since(trig), 0.028), 12000) * vel * 0.7
+}
+
+pub fn oh909(x, choke, rate, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let t_closed = since(choke > 0)
+    let shut = if (t_closed < t) decay(t_closed, 0.006) else 1
+    lp1(cymbal909(rate) * decay(t, time) * shut, 12000) * vel * 0.7
+}

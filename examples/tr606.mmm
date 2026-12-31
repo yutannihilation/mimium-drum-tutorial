@@ -1,0 +1,69 @@
+// tr606.mmm -- voices in the style of the Roland TR-606 (chapter 7).
+// Small, dry and crisp. There are no knobs on the real machine except
+// level, so these voices take nothing but the hit pulse.
+use drumlib::*
+use filter::*
+use noise::*
+
+// Two short resonators: a 60 Hz thump and a quieter 130 Hz knock.
+pub fn bd606(x){
+    let trig = x > 0
+    let t = since(trig)
+    let thump = ping(x, 60 + 11 * decay(t, 0.03), 0.037)
+    let knock = ping(x, 130, 0.012)
+    thump * 0.9 + knock * 0.35
+}
+
+// One resonator plus noise through a high-pass filter.
+pub fn sd606(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let shell = ping(x, 268 * (1 + 0.15 * decay(t, 0.01)), 0.022)
+    let wires = lowpass(highpass(white!(), 3000, 0.9), 9000, 0.7) * decay(t, 0.055) * vel
+    shell * 0.55 + wires * 0.45
+}
+
+// freq: around 120 for the low tom, 180 for the high tom
+pub fn tom606(x, freq){
+    let trig = x > 0
+    let t = since(trig)
+    let f = freq * (1 + 0.25 * decay(t, 0.02))
+    ping(x, f, 0.07) * 0.7 + ping(x, f * 1.5, 0.03) * 0.25
+}
+
+// The 606's own oscillator bank, tuned higher and closer together
+// than the 808's.
+fn bank606(){
+    metal6(246, 308, 367, 418, 440, 627)
+}
+
+fn shimmer606(){
+    bandpass(bank606(), 7100, 3) * 1.5
+}
+
+pub fn ch606(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    highpass(shimmer606() * decay(since(trig), 0.02), 7000, 0.7) * vel
+}
+
+// The choke is a soft one, and it applies even when the closed hat lands
+// on the same step. That tie gives a third sound: a half-open hat.
+pub fn oh606(x, choke){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let t_closed = since(choke > 0)
+    let shut = if (t_closed <= t) decay(t_closed, 0.04) else 1
+    highpass(shimmer606() * decay(t, 0.2) * shut, 7000, 0.7) * vel
+}
+
+pub fn cy606(x){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let body = bandpass(bank606(), 3440, 3) * 1.5 * decay(t, 0.25)
+    let shimmer = shimmer606() * (decay(t, 0.04) + 0.5 * decay(t, 0.5))
+    highpass(body * 0.5 + shimmer, 3000, 0.7) * vel * 0.6
+}

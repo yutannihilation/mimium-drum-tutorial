@@ -1,0 +1,14 @@
+// 02 -- the first drum: a sine wave that fades out after each trigger.
+use drumlib::*
+
+fn thump(trig){
+    let t = since(trig)
+    sine(phase(60, trig)) * decay(t, 0.15)
+}
+
+fn dsp(){
+    let step = step16(120, 0.5)
+    let trig = tick(step) && (step % 4 == 0)
+    let out = thump(trig) * 0.8
+    (out, out)
+}

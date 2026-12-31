@@ -1,0 +1,23 @@
+// 08 -- the four basic voices playing together.
+use drumlib::*
+use basickit::*
+
+let kick_pat  = [1, 0, 0, 0,  0, 0, 0.7, 0,  1, 0, 0.6, 0,  0, 0, 0, 0]
+let snare_pat = [0, 0, 0, 0,  1, 0, 0, 0.3,  0, 0.3, 0, 0,  1, 0, 0, 0]
+let clap_pat  = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0]
+let hat_pat   = [1, 0.4, 0.7, 0.4,  1, 0.4, 0, 0.4,  1, 0.4, 0.7, 0.4,  1, 0.4, 0, 0.4]
+let open_pat  = [0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0,  0, 0, 1, 0]
+
+fn dsp(){
+    let step = step16(104, 0.56)
+    let tk = tick(step)
+    let ch = hit(hat_pat, step, tk)
+    let k = kick(hit(kick_pat, step, tk), 50, 180, 0.22, 0.5)
+    let s = snare(hit(snare_pat, step, tk), 185, 0.7, 0.11)
+    let c = clap(hit(clap_pat, step, tk), 0.09)
+    let h = closed_hat(ch, 0.03) + open_hat(hit(open_pat, step, tk), ch, 0.3)
+    let centre = k * 0.8 + s * 0.6
+    let left = tanh(centre + c * 0.7 + h * 0.2)
+    let right = tanh(centre + c * 0.5 + h * 0.35)
+    (left, right)
+}

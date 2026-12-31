@@ -1,0 +1,25 @@
+// 11 -- a 909-style kit: four on the floor, clap on two and four.
+use drumlib::*
+use tr909::*
+
+let bd = [1, 0, 0, 0,  1, 0, 0, 0,  1, 0, 0, 0,  1, 0, 0, 0.5]
+let sd = [0, 0, 0, 0,  0, 0, 0, 0,  0, 0, 0, 0.4,  0, 0.5, 0.7, 1]
+let cp = [0, 0, 0, 0,  1, 0, 0, 0,  0, 0, 0, 0,  1, 0, 0, 0]
+let ch = [0.5, 0.5, 0, 0.5,  0.5, 0.5, 0, 0.5,  0.5, 0.5, 0, 0.5,  0.5, 0.5, 0, 0.5]
+let oh = [0, 0, 1, 0,  0, 0, 1, 0,  0, 0, 1, 0,  0, 0, 1, 0]
+let tm = [0, 0, 0, 0.7,  0, 0, 0, 0,  0, 0.7, 0, 0,  0, 0, 0, 0]
+
+fn dsp(){
+    let step = step16(126, 0.54)
+    let tk = tick(step)
+    let closed = hit(ch, step, tk)
+    let kick = bd909(hit(bd, step, tk), 0.4, 0.8, 0.3)
+    let snare = sd909(hit(sd, step, tk), 185, 0.5, 0.8)
+    let clap = cp909(hit(cp, step, tk))
+    let hats = ch909(closed, 30000) + oh909(hit(oh, step, tk), closed, 30000, 0.18)
+    let tom = tom909(hit(tm, step, tk), 110, 0.2)
+    let centre = kick * 0.9 + snare * 0.6 + clap * 1.0
+    let left = tanh(centre + hats * 0.4 + tom * 0.6)
+    let right = tanh(centre + hats * 0.6 + tom * 0.3)
+    (left, right)
+}

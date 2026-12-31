@@ -1,0 +1,117 @@
+// modern.mmm -- digital voices in the spirit of today's FM drum machines
+// (chapter 8). Each voice is two sine waves, one bending the other, and each
+// has a single `color` knob that reaches into the timbre.
+use drumlib::*
+use filter::*
+use noise::*
+use math::*
+
+// A sine wave whose phase is pushed around by `push` (in radians).
+// This one line is all of FM synthesis.
+pub fn fm(ph, push){
+    sin(ph * 2 * PI() + push)
+}
+
+// ---------------------------------------------------------------- kick ----
+// tune:  resting pitch in Hz
+// sweep: 0..1, depth of the pitch drop
+// color: 0..1, how much the attack is roughened by FM
+// time:  decay in seconds
+pub fn fm_kick(x, tune, sweep, color, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let freq = tune * (1 + sweep * 6 * decay(t, 0.025))
+    let knock = sine(phase(freq * 1.5, trig)) * decay(t, 0.015) * color * 6
+    fm(phase(freq, trig), knock) * decay(t, time) * vel
+}
+
+// --------------------------------------------------------------- snare ----
+// tune:  pitch of the body in Hz
+// color: 0..1, from a clean tone to pure noise
+// time:  decay in seconds
+pub fn fm_snare(x, tune, color, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let freq = tune * (1 + 0.5 * decay(t, 0.012))
+    // Shaking the phase with slowed-down noise spreads the tone out into
+    // hiss on either side of the same pitch.
+    let rattle = lp1(white!(), 1500) * color * 20 * decay(t, time)
+    let body = fm(phase(freq, trig), rattle) * decay(t, time * 0.6)
+    let fizz = fm(phase(freq * 7.1, trig), rattle * 3) * decay(t, time)
+    (body * 0.65 + fizz * color * 0.35) * vel
+}
+
+// --------------------------------------------------------------- metal ----
+// tune:  pitch in Hz (around 900 is a hat, 250 a gong)
+// color: 0..1, from a pure bell to dense clang
+// time:  decay in seconds
+pub fn fm_metal(x, tune, color, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let depth = (1 + color * 9) * (0.4 + 0.6 * decay(t, time * 0.5))
+    let a = fm(phase(tune, 0), sine(phase(tune * 1.4142, 0)) * depth)
+    let b = fm(phase(tune * 2.76, 0), sine(phase(tune * 4.33, 0)) * depth)
+    highpass(a + b, tune * 6, 0.7) * decay(t, time) * vel * 0.4
+}
+
+// ---------------------------------------------------------------- perc ----
+// A tuned knock, block or bell.
+// ratio: modulator pitch as a multiple of `tune`. Whole numbers sound
+//        like wood and skin, anything else like metal.
+// color: 0..1, depth of the FM
+pub fn fm_perc(x, tune, ratio, color, time){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let t = since(trig)
+    let freq = tune * (1 + 0.3 * decay(t, 0.01))
+    let bite = sine(phase(freq * ratio, trig)) * decay(t, time * 0.3) * color * 5
+    fm(phase(freq, trig), bite) * decay(t, time) * vel
+}
+
+// ------------------------------------------------- the track's effects ----
+// What every track of a modern drum machine passes through after the voice:
+// overdrive, a filter with its own envelope, and a lo-fi stage.
+// t:      time since this track's trigger, for the filter envelope
+// gain:   overdrive amount (0.5 is clean, 5 is crunchy)
+// cutoff: filter frequency in Hz
+// sweep:  how far the envelope opens the filter above `cutoff`, in Hz
+// mode:   0 = low-pass, 0.5 = band-pass, 1 = high-pass
+// rate:   sample-rate reduction in Hz (48000 leaves the sound alone)
+pub fn track_fx(sig, t, gain, cutoff, sweep, mode, rate){
+    let dirty = overdrive(sig, gain)
+    let moving = cutoff + sweep * decay(t, 0.08)
+    let filtered = multimode(dirty, moving, 1.5, mode)
+    downsample(filtered, rate) * 0.7
+}
+
+// --------------------------------------------- sequencer conveniences ----
+
+// Lets a hit through with probability `p` (0..1).
+pub fn chance(x, p){
+    let roll = latch(noise(), x > 0)
+    if (roll < p) x else 0
+}
+
+// Turns one hit into `n` evenly spaced hits that fit inside a 16th note
+// at the given tempo: the retrig, or ratchet.
+pub fn retrig(x, n:float, bpm){
+    let trig = x > 0
+    let vel = latch(x, trig)
+    let count = latch(n, trig)
+    let sub = floor(since(trig) * count * bpm / 15)
+    let again = trig || ((sub + 1) != mem(sub + 1))
+    if (again && sub < count) vel else 0
+}
+
+// --------------------------------------------------------- master bus ----
+// Squashes the loud moments so the quiet ones come up: the pumping glue.
+// thresh: level (0..1) above which gain is reduced
+// amount: 0..1, how strongly
+pub fn glue(sig, thresh, amount){
+    let level = lp1(abs(sig), 12)
+    let over = max(level - thresh, 0)
+    sig / (1 + over * amount * 4)
+}

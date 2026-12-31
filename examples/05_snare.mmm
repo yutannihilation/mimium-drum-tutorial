@@ -1,0 +1,34 @@
+// 05 -- a snare is two instruments at once. Each bar plays the next stage:
+// bar 1 the drum head alone, bar 2 the wires alone, bar 3 the full snare.
+use drumlib::*
+use basickit::*
+use filter::*
+use noise::*
+
+let pattern = [0, 0, 0, 0,  1, 0, 0, 0.4,  0, 0.4, 0, 0,  1, 0, 0, 0]
+
+// The head: two short sine waves, 180 Hz and 330 Hz.
+fn snare_head(x){
+    let trig = x > 0
+    let t = since(trig)
+    sine(phase(180, trig)) * decay(t, 0.07)
+        + sine(phase(330, trig)) * decay(t, 0.04) * 0.5
+}
+
+// The wires: noise with the low end removed.
+fn snare_wires(x){
+    let t = since(x > 0)
+    highpass(white!(), 1800, 0.8) * decay(t, 0.11)
+}
+
+fn dsp(){
+    let step = step16(100, 0.5)
+    let x = hit(pattern, step, tick(step))
+    let bar = floor(step / 16) % 3
+    let a = snare_head(x) * 0.5
+    let b = snare_wires(x) * 0.4
+    let c = snare(x, 185, 0.7, 0.11)
+    let pick = if (bar == 0) a else if (bar == 1) b else c
+    let out = pick * 0.8
+    (out, out)
+}

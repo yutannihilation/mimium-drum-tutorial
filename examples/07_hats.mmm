@@ -1,0 +1,37 @@
+// 07 -- hi-hats, from hiss to metal. Each bar plays the next stage:
+// bar 1 a noise hat, bar 2 the raw oscillator bank, bar 3 the filtered
+// metal hat, bar 4 closed and open hats together.
+use drumlib::*
+use basickit::*
+use filter::*
+use noise::*
+
+let closed = [1, 0, 0.5, 0,  1, 0, 0.5, 0,  1, 0, 0.5, 0,  1, 0, 0.5, 0.5]
+let open   = [0, 0, 0, 0,  0, 0, 1, 0,  0, 0, 0, 0,  0, 0, 1, 0]
+
+// The quick way: white noise with everything below 7 kHz removed.
+fn hat_noise(x){
+    let t = since(x > 0)
+    highpass(white!(), 7000, 0.7) * decay(t, 0.03)
+}
+
+// Six square waves and nothing else. It buzzes, it does not sizzle.
+fn hat_raw(x){
+    let t = since(x > 0)
+    metal6(263, 400, 431, 474, 587, 845) * decay(t, 0.03)
+}
+
+fn dsp(){
+    let step = step16(110, 0.5)
+    let tk = tick(step)
+    let c = hit(closed, step, tk)
+    let o = hit(open, step, tk)
+    let bar = floor(step / 16) % 4
+    let a = hat_noise(c) * 0.6
+    let b = hat_raw(c) * 0.5
+    let d = closed_hat(c, 0.03)
+    let e = closed_hat(c, 0.03) + open_hat(o, c, 0.3)
+    let pick = if (bar == 0) a else if (bar == 1) b else if (bar == 2) d else e
+    let out = pick * 0.6
+    (out, out)
+}
