@@ -1,4 +1,5 @@
-# Preview the site with `uv run zensical serve`.
+# Preview the site with `uv run zensical serve`. For the in-browser editor, first
+# run `bun install --frozen-lockfile --ignore-scripts` and `tools/copy_editor.sh`.
 [project]
 site_name = "Designing drum sounds with mimium"
 
@@ -10,3 +11,6 @@ site_name = "Designing drum sounds with mimium"
 # to README.md and docs/. It follows them only into watched paths.
 docs_dir = "web"
 watch = ["README.md", "docs"]
+
+# Opens an example in an editor on the page.
+extra_javascript = [{ path = "player.js", type = "module" }]

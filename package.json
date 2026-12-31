@@ -1,0 +1,8 @@
+{
+  "name": "mimium-drum-tutorial",
+  "private": true,
+  "description": "The in-browser editor for the website. The tutorial itself needs none of this.",
+  "dependencies": {
+    "mimium-web-component": "4.1.4"
+  }
+}

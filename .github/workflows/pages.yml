@@ -30,6 +30,16 @@ jobs:
           enable-cache: false
       - run: uv sync --locked
       - run: uv audit --locked
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.5.0"
+          no-cache: true
+      - run: bun install --frozen-lockfile --ignore-scripts
+      # The editor bundles a DOMPurify with known advisories that only its author
+      # can update. The first run lists them, the second stops on critical ones.
+      - run: bun audit || true
+      - run: bun audit --audit-level=critical
+      - run: tools/copy_editor.sh
       - run: uv run --locked zensical build --clean --strict
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

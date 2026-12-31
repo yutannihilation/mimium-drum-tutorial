@@ -1,0 +1,4 @@
+[install]
+exact = true
+# Refuse versions younger than 7 days (in seconds).
+minimumReleaseAge = 604800
