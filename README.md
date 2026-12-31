@@ -6,6 +6,8 @@ It is written in [mimium](https://mimium.org/en/), a small language where a soun
 
 You should be comfortable reading code. You do not need to know signal processing or mimium; each idea is explained when it first appears.
 
+<div class="mimium-example" data-file="04_kick.mmm"></div>
+
 ## What you need
 
 - mimium 4.2.0 or later (`mimium-cli --version`). The examples are tested on 4.2.0 with both the WASM and the VM backend. Installation is covered in the [mimium documentation](https://mimium.org/en/docs/getting_started/install/).

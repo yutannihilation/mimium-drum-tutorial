@@ -2,8 +2,6 @@
 
 The thump from chapter 1 has the right pitch and no punch. This chapter adds the three things that turn it into a kick drum: a pitch that falls, a click at the front, and a little saturation. Play `examples/04_kick.mmm` while you read. It cycles through three bars, one per stage, so you can hear each addition.
 
-<div class="mimium-example" data-file="04_kick.mmm"></div>
-
 ## What a kick drum does
 
 When a beater strikes a bass drum head, three things happen within a tenth of a second:
